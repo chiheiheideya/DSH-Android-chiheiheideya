@@ -106,6 +106,8 @@ enum class SettingsSection(val label: Int, val icon: Int) {
     Account(R.string.acct_nav, R.drawable.dsw_user_outline), General(R.string.set_general, R.drawable.dsw_settings_outline),
     Model(R.string.set_model, R.drawable.dsw_data_outline), Agent(R.string.set_agent, R.drawable.dsw_apps_add_outline),
     Extensions(R.string.set_extensions, R.drawable.dsw_cordis_plugin_outline),
+    /** 显示方式：全屏/状态栏 + 屏幕刷新率。 */
+    Display(R.string.set_display, R.drawable.dsw_gauge_outline),
     Usage(R.string.set_usage, R.drawable.dsw_gauge_outline), Phone(R.string.set_phone, R.drawable.dsw_shield_outline),
     About(R.string.set_about, R.drawable.dsw_info_outline);
     companion object {
@@ -148,6 +150,7 @@ fun SettingsSectionScreen(section: SettingsSection, onBack: () -> Unit, open: (R
                 io.github.jackwener.dsh.feature.account.AccountSettingsSection(vm.account, usingApiKey = hasKey)
             }
             SettingsSection.General -> GeneralSection(vm)
+            SettingsSection.Display -> DisplaySection(vm)
             SettingsSection.Model -> ModelSection(vm) { open(ProviderRoute(it.takeUnless { id -> id == NEW_PROVIDER })) }
             SettingsSection.Agent -> AgentSection(vm) { open(AppNotesRoute) }
             SettingsSection.Extensions -> io.github.jackwener.dsh.feature.extensions.ExtensionsSection(open, onTop)
@@ -813,3 +816,38 @@ private val OSS_NOTICE = """
 
 完整许可证文本见各项目仓库的 LICENSE 文件。
 """.trimIndent()
+
+
+/** 显示方式：全屏/状态栏 + 屏幕刷新率（重启生效）。 */
+@Composable
+private fun DisplaySection(vm: SettingsViewModel) {
+    val svm = vm
+    val c = Dsh.colors
+    val mode by svm.displayMode.collectAsStateWithLifecycle()
+    val rate by svm.refreshRate.collectAsStateWithLifecycle()
+    var rateOpen by remember { mutableStateOf(false) }
+    Spacer(Modifier.height(8.dp))
+    SettingsRow(
+        stringResource(R.string.display_mode_title),
+        if (mode == "fullscreen") stringResource(R.string.display_fullscreen) else stringResource(R.string.display_status),
+        divider = true,
+        trailing = {
+            DSwitch(mode == "fullscreen", { svm.setDisplayMode(if (it) "fullscreen" else "status") })
+        })
+    Text(stringResource(R.string.display_restart_hint), Modifier.padding(start = 16.dp, bottom = 8.dp), style = DshType.xxs12, color = c.labelTertiary)
+    SettingsRow(
+        stringResource(R.string.screen_refresh_rate),
+        if (rate == 0) stringResource(R.string.refresh_auto) else rate.toString() + " 帧",
+        divider = true,
+        trailing = { DButton(if (rateOpen) "收起" else "选择", { rateOpen = !rateOpen }, variant = BtnVariant.Outline, size = BtnSize.Sm) })
+    if (rateOpen) {
+        listOf(0, 30, 60, 120, 144, 165).forEach { r ->
+            Row(Modifier.fillMaxWidth().clickable { svm.setRefreshRate(r) }.padding(horizontal = 24.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(if (r == 0) stringResource(R.string.refresh_auto) else r.toString() + " 帧", Modifier.weight(1f), style = DshType.s14, color = c.labelPrimary)
+                if (rate == r) Text("✓", style = DshType.s14, color = c.link)
+            }
+        }
+    }
+    Text(stringResource(R.string.display_restart_hint), Modifier.padding(start = 16.dp, top = 4.dp), style = DshType.xxs12, color = c.labelTertiary)
+}

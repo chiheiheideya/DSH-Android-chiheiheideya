@@ -182,6 +182,14 @@ class SettingsViewModel @Inject constructor(
     fun setReasoningChoice(provider: String, model: String, level: String?) = viewModelScope.launch { repo.setReasoningChoice(provider, model, level) }
     fun setTheme(t: ThemeMode) = viewModelScope.launch { repo.setTheme(t) }
     fun setWorkDetails(w: WorkDetails) = viewModelScope.launch { repo.setWorkDetails(w) }
+
+    /** 显示方式（status/fullscreen）与屏幕刷新率（0=自动）；重启生效。 */
+    val displayMode: kotlinx.coroutines.flow.StateFlow<String> =
+        settings.displayMode.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, "status")
+    val refreshRate: kotlinx.coroutines.flow.StateFlow<Int> =
+        settings.refreshRate.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, 0)
+    fun setDisplayMode(mode: String) = viewModelScope.launch { settings.setDisplayMode(mode) }
+    fun setRefreshRate(rate: Int) = viewModelScope.launch { settings.setRefreshRate(rate) }
     fun setBusySend(b: BusySend) = viewModelScope.launch { repo.setBusySend(b) }
     fun setDefaultPreset(p: PermissionPreset) = viewModelScope.launch { repo.setDefaultPreset(p) }
     fun setAllowExternalApps(on: Boolean) = viewModelScope.launch { repo.setAllowExternalApps(on) }

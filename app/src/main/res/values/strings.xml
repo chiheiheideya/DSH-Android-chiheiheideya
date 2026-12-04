@@ -941,4 +941,11 @@
     <string name="upd_res_skipped">已跳过 %1$s</string>
     <string name="upd_res_failed">检查失败：%1$s</string>
     <string name="upd_view">查看</string>
+    <string name="set_display">显示方式</string>
+    <string name="display_mode_title">显示方式</string>
+    <string name="display_fullscreen">全屏模式</string>
+    <string name="display_status">状态栏模式</string>
+    <string name="display_restart_hint">重启应用后生效</string>
+    <string name="screen_refresh_rate">屏幕刷新率</string>
+    <string name="refresh_auto">自动</string>
 </resources>
