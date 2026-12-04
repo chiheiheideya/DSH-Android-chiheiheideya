@@ -102,7 +102,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // 默认全屏：隐藏状态栏与导航栏（从上/下滑可临时显示）
-        applyImmersive()
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        val immCtl = androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
+        immCtl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        immCtl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        window.decorView.post { immCtl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
         // Only for a fresh launch: after recreation (rotation, theme) the user may have moved on.
         if (savedInstanceState == null) {
             pendingSession = sessionOf(intent)
