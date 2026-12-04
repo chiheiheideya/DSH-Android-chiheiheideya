@@ -185,11 +185,11 @@ class SettingsViewModel @Inject constructor(
 
     /** 显示方式（status/fullscreen）与屏幕刷新率（0=自动）；重启生效。 */
     val displayMode: kotlinx.coroutines.flow.StateFlow<String> =
-        settings.displayMode.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, "status")
+        repo.displayMode.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, "status")
     val refreshRate: kotlinx.coroutines.flow.StateFlow<Int> =
-        settings.refreshRate.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, 0)
-    fun setDisplayMode(mode: String) = viewModelScope.launch { settings.setDisplayMode(mode) }
-    fun setRefreshRate(rate: Int) = viewModelScope.launch { settings.setRefreshRate(rate) }
+        repo.refreshRate.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, 0)
+    fun setDisplayMode(mode: String) = viewModelScope.launch { repo.setDisplayMode(mode) }
+    fun setRefreshRate(rate: Int) = viewModelScope.launch { repo.setRefreshRate(rate) }
     fun setBusySend(b: BusySend) = viewModelScope.launch { repo.setBusySend(b) }
     fun setDefaultPreset(p: PermissionPreset) = viewModelScope.launch { repo.setDefaultPreset(p) }
     fun setAllowExternalApps(on: Boolean) = viewModelScope.launch { repo.setAllowExternalApps(on) }
