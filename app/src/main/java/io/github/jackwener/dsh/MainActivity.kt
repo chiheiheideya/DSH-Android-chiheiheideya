@@ -115,7 +115,6 @@ class MainActivity : ComponentActivity() {
         }
         handleAppLink(intent)
         if (savedInstanceState == null) handleExtensionShare(intent)
-        io.github.jackwener.dsh.core.platform.TermuxEnv.ensure(this)
         setContent {
             val vm: MainViewModel = hiltViewModel()
             val boot by vm.boot.collectAsStateWithLifecycle()

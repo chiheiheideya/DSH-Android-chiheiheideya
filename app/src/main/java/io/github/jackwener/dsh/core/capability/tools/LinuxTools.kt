@@ -41,8 +41,10 @@ class LinuxTools @Inject constructor(@ApplicationContext private val context: Co
                 val cmd = args.reqStr("command")
                 val timeout = (args.int("timeout_s") ?: 120).coerceIn(5, 900)
                 if (!File(rootfs(), "bin/sh").exists() || !proot().exists()) {
-                    return ToolResult.error("not_ready",
-                        "Linux 环境还没准备好：rootfs 或 proot 缺失。请等待应用顶部横幅下载完成（或重启应用重试），期间仍可用 bash 工具（Android 自带命令）。")
+                    // 首次使用：后台开始下载并解压，本次返回“准备中”
+                    TermuxEnv.ensure(context)
+                    return ToolResult.error("preparing",
+                        "Linux 环境正在准备（首次约 5MB 下载 + 解压，顶部横幅显示进度）。稍等 1~2 分钟后重试；期间可用 bash 工具。")
                 }
                 return withContext(Dispatchers.IO) {
                     runCatching {
