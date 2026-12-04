@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -107,7 +109,7 @@ enum class SettingsSection(val label: Int, val icon: Int) {
     Model(R.string.set_model, R.drawable.dsw_data_outline), Agent(R.string.set_agent, R.drawable.dsw_apps_add_outline),
     Extensions(R.string.set_extensions, R.drawable.dsw_cordis_plugin_outline),
     /** 显示方式：全屏/状态栏 + 屏幕刷新率。 */
-    Display(R.string.set_display, R.drawable.dsw_gauge_outline),
+    Display(R.string.set_display, R.drawable.dsw_fullscreen_outline),
     Usage(R.string.set_usage, R.drawable.dsw_gauge_outline), Phone(R.string.set_phone, R.drawable.dsw_shield_outline),
     About(R.string.set_about, R.drawable.dsw_info_outline);
     companion object {
@@ -823,31 +825,59 @@ private val OSS_NOTICE = """
 private fun DisplaySection(vm: SettingsViewModel) {
     val svm = vm
     val c = Dsh.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
     val mode by svm.displayMode.collectAsStateWithLifecycle()
     val rate by svm.refreshRate.collectAsStateWithLifecycle()
-    var rateOpen by remember { mutableStateOf(false) }
-    Spacer(Modifier.height(8.dp))
-    SettingsRow(
-        stringResource(R.string.display_mode_title),
-        if (mode == "fullscreen") stringResource(R.string.display_fullscreen) else stringResource(R.string.display_status),
-        divider = true,
-        trailing = {
-            DSwitch(mode == "fullscreen", { svm.setDisplayMode(if (it) "fullscreen" else "status") })
-        })
-    Text(stringResource(R.string.display_restart_hint), Modifier.padding(start = 16.dp, bottom = 8.dp), style = DshType.xxs12, color = c.labelTertiary)
-    SettingsRow(
-        stringResource(R.string.screen_refresh_rate),
-        if (rate == 0) stringResource(R.string.refresh_auto) else rate.toString() + " 帧",
-        divider = true,
-        trailing = { DButton(if (rateOpen) "收起" else "选择", { rateOpen = !rateOpen }, variant = BtnVariant.Outline, size = BtnSize.Sm) })
-    if (rateOpen) {
-        listOf(0, 30, 60, 120, 144, 165).forEach { r ->
-            Row(Modifier.fillMaxWidth().clickable { svm.setRefreshRate(r) }.padding(horizontal = 24.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(if (r == 0) stringResource(R.string.refresh_auto) else r.toString() + " 帧", Modifier.weight(1f), style = DshType.s14, color = c.labelPrimary)
-                if (rate == r) Text("✓", style = DshType.s14, color = c.link)
-            }
-        }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val supported = remember {
+        runCatching {
+            (context.display ?: context.getSystemService(android.content.Context.WINDOW_SERVICE)?.let { (it as android.view.WindowManager).defaultDisplay })
+                ?.supportedModes?.map { Math.round(it.refreshRate) }?.distinct()?.sorted() ?: emptyList()
+        }.getOrDefault(emptyList())
     }
-    Text(stringResource(R.string.display_restart_hint), Modifier.padding(start = 16.dp, top = 4.dp), style = DshType.xxs12, color = c.labelTertiary)
+    Spacer(Modifier.height(8.dp))
+    // 左右两个大卡片：点击切换显示方式
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        DisplayCard(stringResource(R.string.display_fullscreen), mode == "fullscreen", Modifier.weight(1f)) { svm.setDisplayMode("fullscreen") }
+        DisplayCard(stringResource(R.string.display_status), mode == "status", Modifier.weight(1f)) { svm.setDisplayMode("status") }
+    }
+    Spacer(Modifier.height(16.dp))
+    // 刷新率：名称后面跟快捷按钮
+    SettingsRow(stringResource(R.string.screen_refresh_rate), if (rate == 0) stringResource(R.string.refresh_auto) else rate.toString() + " 帧", divider = true,
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(60, 120, 144).forEach { r ->
+                    DButton(r.toString(), {
+                        if (!supported.contains(r)) {
+                            notice = "硬件不支持：" + r + " 帧（屏幕只有 " + supported.joinToString("/") + " 帧）"
+                        } else {
+                            svm.setRefreshRate(r)
+                            notice = "已请求 " + r + " 帧；如果重启后没变化，说明系统不允许（厂商限制），并非硬件不支持"
+                        }
+                    }, variant = if (rate == r) BtnVariant.Primary else BtnVariant.Outline, size = BtnSize.Sm)
+                }
+            }
+        })
+    notice?.let {
+        Text(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = DshType.xxs12,
+            color = if (it.startsWith("硬件不支持")) c.error else c.labelSecondary)
+    }
+    // 右下角：重启生效
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.End) {
+        Text(stringResource(R.string.display_restart_hint), style = DshType.xxs12, color = c.labelTertiary)
+    }
+}
+
+/** 显示方式的大卡片（左右并排，点击切换）。 */
+@Composable
+private fun DisplayCard(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = Dsh.colors
+    Column(modifier.clip(RoundedCornerShape(14.dp))
+        .border(if (selected) 2.dp else 1.dp, if (selected) c.info else c.borderL2, RoundedCornerShape(14.dp))
+        .clickable { onClick() }.padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.dsw_fullscreen_outline), null,
+            Modifier.size(36.dp), tint = if (selected) c.info else c.labelTertiary)
+        Spacer(Modifier.height(8.dp))
+        Text(label, style = DshType.s14m, color = if (selected) c.info else c.labelPrimary)
+    }
 }
