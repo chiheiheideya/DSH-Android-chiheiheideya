@@ -45,7 +45,7 @@ object TermuxEnv {
                 val tmp = File(base, "rootfs.tmp").apply { deleteRecursively(); mkdirs() }
                 val ok = runCatching {
                     val p = ProcessBuilder("/system/bin/tar", "-xzf", tarGz.absolutePath, "-C", tmp.absolutePath).redirectErrorStream(true).start()
-                    p.waitFor()
+                    p.waitFor() == 0
                 }.getOrDefault(false)
                 if (!ok || !File(tmp, "bin/sh").exists()) {
                     _state.value = State.Failed("解压 Linux 环境失败（rootfs 不完整）")
