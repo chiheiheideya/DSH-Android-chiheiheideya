@@ -93,20 +93,24 @@ fun DshMarkdown(text: String, modifier: Modifier = Modifier, compact: Boolean = 
         padding = markdownPadding(block = if (compact) 2.dp else 6.dp, codeBlock = androidx.compose.foundation.layout.PaddingValues(14.dp, 10.dp)),
         modifier = modifier,
     )
-    // 含表格的回复：表格可能横向显示不全，给一个「…查看全文」入口
+    // 含表格的回复：表格可能显示不全，在表格右上角显示「...」，点开全屏看完整表格
     val hasTable = remember(text) {
         text.lineSequence().any { line -> val t = line.trim(); t.startsWith("|") && t.count { it == '|' } >= 2 }
     }
     var fullOpen by remember { mutableStateOf(false) }
     if (hasTable) {
-        Text("…查看全文", Modifier.clickable { fullOpen = true }.padding(top = 4.dp), style = DshType.xs13, color = c.link)
+        Box(Modifier.fillMaxWidth()) {
+            Text("...", Modifier.align(Alignment.TopEnd).clip(Radius.sm).clickable { fullOpen = true }
+                .padding(horizontal = 6.dp, vertical = 2.dp), style = DshType.xs13, color = c.link)
+        }
     }
     if (fullOpen) {
-        DDialog({ fullOpen = false }, "完整内容", buttons = {
+        DDialog({ fullOpen = false }, "完整表格", buttons = {
             DButton("关闭", { fullOpen = false }, variant = BtnVariant.Outline)
         }) {
             SelectionContainer {
-                Text(text, Modifier.verticalScroll(rememberScrollState()), style = DshType.xs13, color = c.labelSecondary)
+                Text(text, Modifier.heightIn(max = 600.dp).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()),
+                    style = DshType.xs13, color = c.labelSecondary)
             }
         }
     }

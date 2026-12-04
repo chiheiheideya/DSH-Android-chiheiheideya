@@ -116,11 +116,11 @@ fun SessionDrawer(
             IconBtn(R.drawable.dsw_search_outline, { searching = !searching; if (!searching) query = "" }, size = 40.dp, iconSize = 14.dp, tint = c.labelTertiary,
                 contentDescription = stringResource(R.string.search_sessions))
         }
-        if (searching) Box(Modifier.padding(horizontal = 2.dp, vertical = 4.dp)) { DInput(query, { query = it }, placeholder = stringResource(R.string.search_sessions), minHeight = 34.dp) }
+        if (searching) Box(Modifier.padding(horizontal = 2.dp, vertical = 4.dp)) { DInput(query, { query = it }, placeholder = "搜索内容", minHeight = 34.dp) }
         if (query.isNotBlank()) {
             // Content search: a conversation per row; tap to unfold the matching messages.
             LazyColumn(Modifier.weight(1f)) {
-                if (searchHits.isEmpty()) item { EmptyNote(stringResource(R.string.no_matching_sessions)) }
+                if (searchHits.isEmpty()) item { Box(Modifier.fillMaxWidth().padding(top = 64.dp), contentAlignment = Alignment.Center) { Text("搜索无结果", style = DshType.s14, color = c.labelTertiary) } }
                 searchHits.forEach { hit ->
                     item(key = "hit/" + hit.sessionId) {
                         Column {
@@ -131,12 +131,16 @@ fun SessionDrawer(
                             }
                             if (hit.sessionId in expandedHits) {
                                 hit.snippets.forEach { snip ->
-                                    // 用户消息靠左、模型输出靠右（搜索结果里一眼分清）
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (snip.fromModel) Arrangement.End else Arrangement.Start) {
-                                        Text(snip.text, Modifier.weight(1f, fill = false).clip(Radius.md).background(if (snip.fromModel) c.bgLayer1 else c.hoverSolid)
+                                    // 去掉 markdown 符号；字号放大；右侧「位置」跳到该会话
+                                    val clean = snip.text.replace(Regex("[*#`>\\[\\]|~_]"), "").trim()
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (snip.fromModel) Arrangement.End else Arrangement.Start,
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        Text(clean, Modifier.weight(1f, fill = false).clip(Radius.md).background(if (snip.fromModel) c.bgLayer1 else c.hoverSolid)
                                             .padding(horizontal = 8.dp, vertical = 4.dp),
-                                            style = DshType.xs13, color = c.labelSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                                            style = DshType.s14, color = c.labelSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis,
                                             textAlign = if (snip.fromModel) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start)
+                                        Text("位置", Modifier.padding(start = 6.dp).clickable { onOpen(hit.sessionId) },
+                                            style = DshType.xxs12, color = c.link)
                                     }
                                     Spacer(Modifier.height(2.dp))
                                 }

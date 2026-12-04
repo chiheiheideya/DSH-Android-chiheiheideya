@@ -55,6 +55,8 @@ fun RecycleBinScreen(onBack: () -> Unit, vm: HomeViewModel) {
     var selected by remember { mutableStateOf(setOf<String>()) }
     // 待确认操作：id -> true=彻底删除，false=恢复
     var confirmPurge by remember { mutableStateOf<String?>(null) }
+    var confirmBatch by remember { mutableStateOf<String?>(null) } // "restore" / "purge" / null
+    var confirmBatchDone by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var confirmRestore by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(reload) { items = runCatching { vm.recycleItems() }.getOrDefault(emptyList()) }
     val fmt = remember { SimpleDateFormat("MM-dd HH:mm", Locale.US) }
@@ -105,17 +107,30 @@ fun RecycleBinScreen(onBack: () -> Unit, vm: HomeViewModel) {
             }
             if (multi && selected.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DButton("恢复选中（" + selected.size + "）", {
-                        selected.forEach { vm.restoreFromRecycleBin(it) }
-                        selected = emptySet(); reload++
-                    }, variant = BtnVariant.Outline, size = BtnSize.Md)
-                    DButton("彻底删除选中（" + selected.size + "）", {
-                        selected.forEach { vm.purgeFromRecycleBin(it) }
-                        selected = emptySet(); reload++
-                    }, variant = BtnVariant.Danger, size = BtnSize.Md)
+                    DButton("恢复选中（" + selected.size + "）", { confirmBatch = "restore" }, variant = BtnVariant.Outline, size = BtnSize.Md)
+                    DButton("彻底删除选中（" + selected.size + "）", { confirmBatch = "purge" }, variant = BtnVariant.Danger, size = BtnSize.Md)
                 }
             }
         }
+    }
+    confirmBatch?.let { kind ->
+        val n = selected.size
+        DDialog({ confirmBatch = null }, if (kind == "restore") "恢复这 " + n + " 个会话？" else "彻底删除这 " + n + " 个会话？", buttons = {
+            DButton("取消", { confirmBatch = null }, variant = BtnVariant.Outline)
+            DButton(if (kind == "restore") "恢复" else "彻底删除", {
+                if (kind == "restore") { selected.forEach { vm.restoreFromRecycleBin(it) }; confirmBatchDone = "restore" to n }
+                else { selected.forEach { vm.purgeFromRecycleBin(it) }; confirmBatchDone = "purge" to n }
+                selected = emptySet(); confirmBatch = null; reload++
+            }, variant = if (kind == "restore") BtnVariant.Primary else BtnVariant.Danger)
+        }) {
+            Text(if (kind == "restore") "所选会话会回到列表，聊天记录都在。" else "所选会话和聊天记录会被永久删除，无法恢复。",
+                style = DshType.xs13, color = c.labelSecondary)
+        }
+    }
+    confirmBatchDone?.let { (kind, n) ->
+        DDialog({ confirmBatchDone = null }, if (kind == "restore") "已恢复 " + n + " 个会话" else "已彻底删除 " + n + " 个会话", buttons = {
+            DButton("好", { confirmBatchDone = null })
+        }) { }
     }
     confirmRestore?.let { id ->
         DDialog({ confirmRestore = null }, "恢复这个会话？", buttons = {

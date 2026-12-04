@@ -106,8 +106,7 @@ fun ReasoningRow(b: Block.Reasoning, live: Boolean, detail: Boolean = false) {
             onSummaryClick = { if (b.text.isNotBlank()) fullText = b.text })
         ExpandBody(open) {
             Box(Modifier.padding(start = 22.dp, top = 4.dp, bottom = 4.dp)) {
-                // 详细模式：完整展示（不压缩字号）；普通模式保持紧凑
-                DshMarkdown(b.text, compact = !detail)
+                DshMarkdown(b.text, compact = true) // 保持原有字体与排版
             }
         }
     }
