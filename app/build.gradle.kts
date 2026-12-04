@@ -124,6 +124,8 @@ kotlin { jvmToolchain(21) }
 room { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
+    // 纯 Java 的 XZ 解码（拆 Termux proot 的 .deb 用）
+    implementation("org.tukaani:xz:1.9")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     // 用浏览器登录 (#49): the sign-in flow in a Custom Tab when Google refuses the in-app WebView.
