@@ -44,7 +44,9 @@ object TermuxEnv {
                 download(ROOTFS_URL, tarGz) { done, total -> _state.value = State.Downloading("Linux 环境", done, total) }
                 val tmp = File(base, "rootfs.tmp").apply { deleteRecursively(); mkdirs() }
                 val ok = runCatching {
-                    val p = ProcessBuilder("/system/bin/tar", "-xzf", tarGz.absolutePath, "-C", tmp.absolutePath).redirectErrorStream(true).start()
+                    // toybox 的 tar 对 -z 支持不一致：用 gunzip 管道喂给 tar 更稳
+                    val p = ProcessBuilder("/system/bin/sh", "-c",
+                        "gunzip -c " + tarGz.absolutePath + " | tar -xf - -C " + tmp.absolutePath).redirectErrorStream(true).start()
                     p.waitFor() == 0
                 }.getOrDefault(false)
                 if (!ok || !File(tmp, "bin/sh").exists()) {
