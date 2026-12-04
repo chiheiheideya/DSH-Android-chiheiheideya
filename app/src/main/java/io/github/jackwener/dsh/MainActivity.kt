@@ -294,7 +294,7 @@ private fun ClockChip() {
             kotlinx.coroutines.delay(30_000)
         }
     }
-    val fmt = androidx.compose.runtime.remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
+    val fmt = androidx.compose.runtime.remember { java.text.SimpleDateFormat("h:mm a", java.util.Locale.CHINA) }
     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth()
         .padding(end = 12.dp, top = 4.dp), contentAlignment = androidx.compose.ui.Alignment.TopEnd) {
         androidx.compose.material3.Text(fmt.format(java.util.Date(now)),
