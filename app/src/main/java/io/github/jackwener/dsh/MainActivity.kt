@@ -92,6 +92,8 @@ class MainActivity : ComponentActivity() {
     private var pendingSession by mutableStateOf<String?>(null)
     /** EXTRA_NEW_SESSION (the 新会话 app shortcut): home on a new conversation. */
     private var pendingNew by mutableStateOf(false)
+    /** 当前显示方式是否全屏（决定右上角时钟是否显示）。 */
+    private var fullscreenMode by mutableStateOf(false)
     /** Settings section to open (EXTRA_SECTION, e.g. the quick panel's 登录 / 添加 API Key / 打开自检). */
     private var pendingSection by mutableStateOf<String?>(null)
     private var navReady by mutableStateOf(false)
@@ -110,6 +112,7 @@ class MainActivity : ComponentActivity() {
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
             val ctl = androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
             ctl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            fullscreenMode = mode == "fullscreen"
             if (mode == "fullscreen") {
                 ctl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
                 window.decorView.post { ctl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
@@ -157,7 +160,7 @@ class MainActivity : ComponentActivity() {
                         // The update prompt (AppUpdater), over whatever page is showing.
                         io.github.jackwener.dsh.feature.update.UpdateHost(updater, onUpdate = { updater.startDownload() })
                         TermuxBanner()
-                        ClockChip()
+                        if (fullscreenMode) ClockChip()
                     }
                 }
             }
@@ -235,7 +238,11 @@ class MainActivity : ComponentActivity() {
         if (accountState.loginVisible && platformPage == null) SignInDialog(account, onUseApiKey = {
             if (nav.onboardingOnStack()) nav.navigate(OnboardingKeyRoute) { launchSingleTop = true } else nav.openSettings(SettingsSection.Model.name)
         })
-        NavHost(nav, startDestination = HomeRoute, enterTransition = { fadeIn() }, exitTransition = { fadeOut() }) {
+        NavHost(nav, startDestination = HomeRoute,
+        enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) + androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(240), initialOffsetX = { it / 20 }) },
+        exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) },
+        popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) },
+        popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) + androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(240), targetOffsetX = { it / 20 }) }) {
             dshGraph(nav) { home }
         }
     }
