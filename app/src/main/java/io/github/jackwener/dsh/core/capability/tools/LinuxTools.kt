@@ -7,6 +7,7 @@ import io.github.jackwener.dsh.core.capability.Tool
 import io.github.jackwener.dsh.core.capability.ToolResult
 import io.github.jackwener.dsh.core.capability.ToolSet
 import io.github.jackwener.dsh.core.capability.int
+import io.github.jackwener.dsh.core.capability.str
 import io.github.jackwener.dsh.core.capability.reqStr
 import io.github.jackwener.dsh.core.model.Risk
 import io.github.jackwener.dsh.core.model.ToolGroup
@@ -34,7 +35,7 @@ class LinuxTools @Inject constructor(@ApplicationContext private val context: Co
         object : Tool("linux", ToolGroup.System, Risk.dangerous, false,
             "在应用内置的 Linux（Alpine + proot）里执行命令：可以 apk add 安装 git/python/ffmpeg 等软件、跑脚本、处理文件。" +
                 "环境首次使用会自动下载（顶部横幅显示进度）；未就绪时会返回错误。", {
-                reqStr("command", "要执行的 shell 命令，例如: apk add --no-cache git && git --version")
+                string("command", "要执行的 shell 命令，例如: apk add --no-cache git && git --version")
                 int("timeout_s", "超时秒数，默认 120")
             }) {
             override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult {
