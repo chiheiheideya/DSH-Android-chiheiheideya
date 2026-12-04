@@ -118,9 +118,6 @@ class MainActivity : ComponentActivity() {
             }
             if (rate > 0) {
                 window.attributes = window.attributes.apply { preferredRefreshRate = rate.toFloat() }
-                if (android.os.Build.VERSION.SDK_INT >= 30) {
-                    runCatching { window.setFrameRate(rate.toFloat(), android.view.Window.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }
-                }
             }
         }
         // Only for a fresh launch: after recreation (rotation, theme) the user may have moved on.
