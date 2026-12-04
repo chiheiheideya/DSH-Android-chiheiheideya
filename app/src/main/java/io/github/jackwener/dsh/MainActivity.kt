@@ -1,6 +1,7 @@
 package io.github.jackwener.dsh
 
 import android.content.Intent
+import kotlinx.coroutines.flow.first
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -87,6 +88,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var extensions: io.github.jackwener.dsh.core.extensions.ExtensionsRepository
     @Inject lateinit var updater: io.github.jackwener.dsh.core.update.AppUpdater
     @Inject lateinit var sessions: io.github.jackwener.dsh.core.session.SessionStore
+    @Inject lateinit var displaySettings: io.github.jackwener.dsh.core.data.SettingsRepository
     private var pendingSession by mutableStateOf<String?>(null)
     /** EXTRA_NEW_SESSION (the 新会话 app shortcut): home on a new conversation. */
     private var pendingNew by mutableStateOf(false)
@@ -101,12 +103,26 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // 默认全屏：隐藏状态栏与导航栏（从上/下滑可临时显示）
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
-        val immCtl = androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
-        immCtl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        immCtl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-        window.decorView.post { immCtl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+        // 显示方式与刷新率来自设置（默认状态栏模式 + 自动刷新率；改动后重启生效）
+        lifecycleScope.launch {
+            val mode = runCatching { displaySettings.displayMode.first() }.getOrDefault("status")
+            val rate = runCatching { displaySettings.refreshRate.first() }.getOrDefault(0)
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+            val ctl = androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
+            ctl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (mode == "fullscreen") {
+                ctl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                window.decorView.post { ctl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+            } else {
+                ctl.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+            if (rate > 0) {
+                window.attributes = window.attributes.apply { preferredRefreshRate = rate.toFloat() }
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    runCatching { window.setFrameRate(rate.toFloat(), android.view.Window.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }
+                }
+            }
+        }
         // Only for a fresh launch: after recreation (rotation, theme) the user may have moved on.
         if (savedInstanceState == null) {
             pendingSession = sessionOf(intent)

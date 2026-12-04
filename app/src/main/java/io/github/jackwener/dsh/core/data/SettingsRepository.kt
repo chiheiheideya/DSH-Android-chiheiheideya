@@ -145,6 +145,10 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val agentScreen = booleanPreferencesKey("agent_screen")
         val reflect = booleanPreferencesKey("reflect_experience")
         val voiceOnAssist = booleanPreferencesKey("voice_on_assist")
+        /** 显示方式：status（状态栏模式，默认）或 fullscreen（全屏）。 */
+        val displayMode = stringPreferencesKey("display_mode")
+        /** 屏幕刷新率：0 = 自动，其余是 30/60/120/144/165。 */
+        val refreshRate = intPreferencesKey("refresh_rate")
         val pluginRegistry = stringPreferencesKey("plugin_registry_mode")
         val pluginRegistryCustom = stringPreferencesKey("plugin_registry_custom")
         val mcpServers = stringPreferencesKey("mcp_servers_json")
@@ -242,6 +246,14 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     }
     suspend fun setTheme(mode: ThemeMode) = context.store.edit { it[K.theme] = mode.name }
     suspend fun setWorkDetails(v: WorkDetails) = context.store.edit { it[K.workDetails] = v.name }
+
+    /** 显示方式：status / fullscreen（重启生效）。 */
+    val displayMode: kotlinx.coroutines.flow.Flow<String> = context.store.data.map { it[K.displayMode] ?: "status" }
+    suspend fun setDisplayMode(v: String) = context.store.edit { it[K.displayMode] = v }
+
+    /** 屏幕刷新率（0 = 自动；重启生效）。 */
+    val refreshRate: kotlinx.coroutines.flow.Flow<Int> = context.store.data.map { it[K.refreshRate] ?: 0 }
+    suspend fun setRefreshRate(v: Int) = context.store.edit { it[K.refreshRate] = v }
     suspend fun setBusySend(v: BusySend) = context.store.edit { it[K.busySend] = v.name }
     suspend fun setDefaultPreset(p: PermissionPreset) = context.store.edit { it[K.preset] = p.id }
     suspend fun setAllowExternalApps(on: Boolean) = context.store.edit { it[K.externalApps] = on }
