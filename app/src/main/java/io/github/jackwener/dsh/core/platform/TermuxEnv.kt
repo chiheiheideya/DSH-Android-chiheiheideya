@@ -43,12 +43,7 @@ object TermuxEnv {
                 val tarGz = File(base, "rootfs.tar.gz")
                 download(ROOTFS_URL, tarGz) { done, total -> _state.value = State.Downloading("Linux 环境", done, total) }
                 val tmp = File(base, "rootfs.tmp").apply { deleteRecursively(); mkdirs() }
-                val ok = runCatching {
-                    // toybox 的 tar 对 -z 支持不一致：用 gunzip 管道喂给 tar 更稳
-                    val p = ProcessBuilder("/system/bin/sh", "-c",
-                        "gunzip -c " + tarGz.absolutePath + " | tar -xf - -C " + tmp.absolutePath).redirectErrorStream(true).start()
-                    p.waitFor() == 0
-                }.getOrDefault(false)
+                val ok = runCatching { untarGz(tarGz, tmp) }.getOrDefault(false)
                 if (!ok || !File(tmp, "bin/sh").exists()) {
                     _state.value = State.Failed("解压 Linux 环境失败（rootfs 不完整）")
                     return@launch
@@ -66,6 +61,66 @@ object TermuxEnv {
                 _state.value = State.Failed(t.message ?: t.javaClass.simpleName)
             }
         }
+    }
+
+    /** 纯 Java 解压 .tar.gz（不依赖系统的 tar/gunzip，任何机型都能解）。 */
+    private fun untarGz(tarGz: File, dest: File): Boolean {
+        java.util.zip.GZIPInputStream(tarGz.inputStream().buffered()).use { gz ->
+            val header = ByteArray(512)
+            val buf = ByteArray(32 * 1024)
+            fun readFully(n: Int): Int {
+                var off = 0
+                while (off < n) {
+                    val r = gz.read(header, off, n - off)
+                    if (r < 0) return off
+                    off += r
+                }
+                return n
+            }
+            while (true) {
+                if (readFully(512) < 512) break
+                if (header.all { it == 0.toByte() }) break
+                val name = String(header, 0, 100).trimEnd('\u0000')
+                if (name.isEmpty()) break
+                val sizeStr = String(header, 124, 12).trim().trimEnd('\u0000')
+                val size = sizeStr.toLongOrNull(8) ?: 0L
+                val type = header[156].toInt().toChar()
+                val target = File(dest, name)
+                if (type == '5') {
+                    target.mkdirs()
+                } else if (type == '0' || type == '\u0000') {
+                    target.parentFile?.mkdirs()
+                    target.outputStream().buffered().use { out ->
+                        var left = size
+                        while (left > 0) {
+                            val n = minOf(left, buf.size.toLong()).toInt()
+                            val r = gz.read(buf, 0, n)
+                            if (r < 0) break
+                            out.write(buf, 0, r)
+                            left -= r
+                        }
+                    }
+                } else {
+                    // 其他类型（链接等）跳过数据
+                    var left = size
+                    while (left > 0) {
+                        val n = minOf(left, buf.size.toLong()).toInt()
+                        val r = gz.read(buf, 0, n)
+                        if (r < 0) break
+                        left -= r
+                    }
+                }
+                // 跳过填充到 512 边界
+                val pad = (512 - (size % 512)) % 512
+                var skipped = 0L
+                while (skipped < pad) {
+                    val r = gz.read(buf, 0, minOf(pad - skipped, buf.size.toLong()).toInt())
+                    if (r < 0) break
+                    skipped += r
+                }
+            }
+        }
+        return File(dest, "bin/sh").exists()
     }
 
     private suspend fun download(url: String, target: File, onProgress: (Long, Long) -> Unit) = withContext(Dispatchers.IO) {
