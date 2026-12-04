@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,7 +61,7 @@ fun RecycleBinScreen(onBack: () -> Unit, vm: HomeViewModel) {
 
     Column(Modifier.fillMaxSize().background(c.bgBase)) {
         // 顶栏：左上角返回放大到 44dp，右侧多选/完成
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconBtn(R.drawable.dsw_chevron_left_outline, onBack, size = 44.dp, iconSize = 22.dp, tint = c.labelPrimary, contentDescription = "返回")
             Spacer(Modifier.width(4.dp))

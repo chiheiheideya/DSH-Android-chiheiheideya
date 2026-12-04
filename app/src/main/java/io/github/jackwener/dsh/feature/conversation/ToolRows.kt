@@ -98,8 +98,7 @@ fun prettyJson(raw: String?): String = raw?.let {
 @Composable
 fun ReasoningRow(b: Block.Reasoning, live: Boolean, detail: Boolean = false) {
     // 用户手动展开过就保持展开（思考完成/下一步刷新时不自动折叠）
-    // 设置里开了"详细"：默认展开显示全文；否则折叠只显示第一行预览
-    var open by rememberSaveable(b.key + ":open") { mutableStateOf(detail) }
+    var open by rememberSaveable(b.key + ":open") { mutableStateOf(false) } // 默认折叠；手动展开后不自动折叠
     var fullText by remember { mutableStateOf<String?>(null) }
     val preview = remember(b.text) { b.text.lineSequence().map { it.trim().trimStart('#', '*', '-', ' ') }.firstOrNull { it.isNotBlank() } ?: "" }
     Column {
@@ -128,7 +127,7 @@ fun ToolRow(t: Block.Tool, sessionId: String, onInspect: (String) -> Unit) {
     val context = LocalContext.current
     val c = Dsh.colors
     val info = remember(t.name) { ToolPresentation.info(t.name) }
-    var open by rememberSaveable(t.key) { mutableStateOf(true) } // 默认展开：直接看到命令与输出
+    var open by rememberSaveable(t.key) { mutableStateOf(false) } // 默认折叠；用户手动展开后保持
     var fullText by remember { mutableStateOf<String?>(null) }
     val live = t.state == ToolState.Running
     val summary = when (t.state) {
