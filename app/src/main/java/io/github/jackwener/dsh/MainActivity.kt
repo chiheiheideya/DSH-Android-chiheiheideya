@@ -101,6 +101,13 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // 默认全屏：隐藏状态栏与导航栏（从上/下滑可临时显示）
+        runCatching {
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+            val ctl = androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
+            ctl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            ctl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
         // Only for a fresh launch: after recreation (rotation, theme) the user may have moved on.
         if (savedInstanceState == null) {
             pendingSession = sessionOf(intent)
@@ -139,6 +146,7 @@ class MainActivity : ComponentActivity() {
                         // The update prompt (AppUpdater), over whatever page is showing.
                         io.github.jackwener.dsh.feature.update.UpdateHost(updater, onUpdate = { updater.startDownload() })
                         TermuxBanner()
+                        ClockChip()
                     }
                 }
             }
@@ -273,5 +281,24 @@ private fun TermuxBanner() {
                 style = io.github.jackwener.dsh.core.designsystem.DshType.xs13, color = c.labelSecondary)
         }
         else -> {}
+    }
+}
+
+
+/** 右上角时钟：HH:mm，每 30 秒刷新（全屏状态下代替系统状态栏）。 */
+@androidx.compose.runtime.Composable
+private fun ClockChip() {
+    val now by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
+    val fmt = androidx.compose.runtime.remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
+    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth()
+        .padding(end = 12.dp, top = 4.dp), contentAlignment = androidx.compose.ui.Alignment.TopEnd) {
+        androidx.compose.material3.Text(fmt.format(java.util.Date(now)),
+            style = io.github.jackwener.dsh.core.designsystem.DshType.xs13,
+            color = io.github.jackwener.dsh.core.designsystem.Dsh.colors.labelTertiary)
     }
 }
