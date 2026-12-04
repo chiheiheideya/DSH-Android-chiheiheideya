@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
         }
         handleAppLink(intent)
         if (savedInstanceState == null) handleExtensionShare(intent)
+        io.github.jackwener.dsh.core.platform.TermuxEnv.ensure(this)
         setContent {
             val vm: MainViewModel = hiltViewModel()
             val boot by vm.boot.collectAsStateWithLifecycle()
@@ -133,6 +134,7 @@ class MainActivity : ComponentActivity() {
                         AccountToastHost(account)
                         // The update prompt (AppUpdater), over whatever page is showing.
                         io.github.jackwener.dsh.feature.update.UpdateHost(updater, onUpdate = { updater.startDownload() })
+                        TermuxBanner()
                     }
                 }
             }
@@ -243,5 +245,29 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_RUNNING = "open_running"
         /** Open home on a new conversation (the 新会话 app shortcut). */
         const val EXTRA_NEW_SESSION = "new_session"
+    }
+}
+
+
+/** 顶部横幅：内置 Termux 环境下载进度 / 失败原因；完成或未开始时不显示。 */
+@androidx.compose.runtime.Composable
+private fun TermuxBanner() {
+    val st by io.github.jackwener.dsh.core.platform.TermuxEnv.state.collectAsStateWithLifecycle()
+    val c = io.github.jackwener.dsh.core.designsystem.Dsh.colors
+    when (val v = st) {
+        is io.github.jackwener.dsh.core.platform.TermuxEnv.State.Downloading -> {
+            val pct = if (v.total > 0) (v.done * 100 / v.total).coerceIn(0, 100) else 0
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth()
+                .background(c.info.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                androidx.compose.material3.Text("正在下载 " + v.label + " " + pct + "%",
+                    style = io.github.jackwener.dsh.core.designsystem.DshType.xs13, color = c.labelSecondary)
+            }
+        }
+        is io.github.jackwener.dsh.core.platform.TermuxEnv.State.Failed -> androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.fillMaxWidth().background(c.error.copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
+            androidx.compose.material3.Text("Termux 环境下载失败：" + v.reason + "（重启应用可重试）",
+                style = io.github.jackwener.dsh.core.designsystem.DshType.xs13, color = c.labelSecondary)
+        }
+        else -> {}
     }
 }
