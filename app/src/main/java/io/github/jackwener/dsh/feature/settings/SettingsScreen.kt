@@ -870,8 +870,8 @@ private fun DisplaySection(vm: SettingsViewModel) {
                             r == 30 -> { svm.setRefreshRate(30); apply(30); notice = "已切换到 30 帧；较低的帧率可能会影响使用体验" }
                             else -> { svm.setRefreshRate(r); apply(r); notice = "已切换到 " + r + " 帧" }
                         }
-                    }.padding(horizontal = 7.dp, vertical = 4.dp),
-                    style = DshType.xxs12,
+                    }.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = DshType.s14,
                     color = if (selected) c.labelOnPrimary else c.labelSecondary)
             }
         }
@@ -891,15 +891,15 @@ private fun ModeCard(label: String, selected: Boolean, isStatus: Boolean, onClic
     val c = Dsh.colors
     Column(Modifier.clip(RoundedCornerShape(10.dp))
         .border(if (selected) 2.dp else 1.dp, if (selected) c.info else c.borderL2, RoundedCornerShape(10.dp))
-        .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        .clickable { onClick() }.padding(horizontal = 22.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // 自绘图标：灰色小屏幕（状态栏模式多一条顶部横条）
-        Column(Modifier.width(34.dp).height(24.dp).clip(RoundedCornerShape(4.dp)).background(c.hoverSolid)) {
+        Column(Modifier.width(52.dp).height(36.dp).clip(RoundedCornerShape(5.dp)).background(c.hoverSolid)) {
             if (isStatus) {
-                Box(Modifier.fillMaxWidth().height(5.dp).background(c.labelTertiary))
+                Box(Modifier.fillMaxWidth().height(8.dp).background(c.labelTertiary))
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, style = DshType.xxs12, color = if (selected) c.info else c.labelSecondary)
+        Text(label, style = DshType.s14, color = if (selected) c.info else c.labelSecondary)
     }
 }
 
