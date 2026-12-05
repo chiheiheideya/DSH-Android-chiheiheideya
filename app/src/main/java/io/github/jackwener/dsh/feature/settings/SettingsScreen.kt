@@ -228,6 +228,14 @@ private fun GeneralSection(vm: SettingsViewModel) {
             .onFailure { runCatching { context.startActivity(PermissionCatalog.appDetails(context)) } }
         Unit
     }
+        SettingsGroupTitle("引擎")
+        SettingsRow(stringResource(R.string.engine), when (val e = engine) {
+            EngineState.Ready -> stringResource(R.string.engine_ready); EngineState.Starting -> stringResource(R.string.starting_engine)
+            EngineState.Stopped -> stringResource(R.string.engine_idle); is EngineState.Failed -> e.message.take(300)
+        }, leading = { StateDot(when (engine) { EngineState.Ready -> DotKind.Done; is EngineState.Failed -> DotKind.Error; else -> DotKind.Idle }) },
+            trailing = { DButton(stringResource(R.string.restart_engine), { vm.restartEngine(); vm.runDoctor() }, variant = BtnVariant.Outline, size = BtnSize.Sm) })
+        KeepAliveCard(vm)
+
     Spacer(Modifier.height(8.dp))
     SettingsCard {
         SettingsRow(stringResource(R.string.set_permission), stringResource(R.string.set_permission_desc), divider = false, stacked = true) {
@@ -477,13 +485,6 @@ private fun PhoneSection(vm: SettingsViewModel, onNotificationApps: () -> Unit) 
         SettingsRow(stringResource(R.string.keep_alive), keepAliveHint(kind, zh), onClick = { KeepAliveLauncher.open(context, kind) },
             trailing = { DIcon(R.drawable.dsw_chevron_right_outline, size = 14.dp, tint = c.labelTertiary) })
 
-        SettingsGroupTitle("引擎")
-        SettingsRow(stringResource(R.string.engine), when (val e = engine) {
-            EngineState.Ready -> stringResource(R.string.engine_ready); EngineState.Starting -> stringResource(R.string.starting_engine)
-            EngineState.Stopped -> stringResource(R.string.engine_idle); is EngineState.Failed -> e.message.take(300)
-        }, leading = { StateDot(when (engine) { EngineState.Ready -> DotKind.Done; is EngineState.Failed -> DotKind.Error; else -> DotKind.Idle }) },
-            trailing = { DButton(stringResource(R.string.restart_engine), { vm.restartEngine(); vm.runDoctor() }, variant = BtnVariant.Outline, size = BtnSize.Sm) })
-        KeepAliveCard(vm)
 
         // 自动检查: one tap starts a read-only self-check conversation (tools, node tree, DO paths).
         SettingsRow(stringResource(R.string.self_check), stringResource(R.string.self_check_desc),
