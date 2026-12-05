@@ -188,6 +188,10 @@ class SettingsViewModel @Inject constructor(
         repo.displayMode.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, "status")
     val refreshRate: kotlinx.coroutines.flow.StateFlow<Int> =
         repo.refreshRate.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, 0)
+    /** 导出会话弹窗的候选列表。 */
+    val sessionPickList: kotlinx.coroutines.flow.StateFlow<List<io.github.jackwener.dsh.core.data.SessionEntity>> =
+        sessionDao.observeTopLevel().stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+
     fun setDisplayMode(mode: String) = viewModelScope.launch { repo.setDisplayMode(mode) }
     fun setRefreshRate(rate: Int) = viewModelScope.launch { repo.setRefreshRate(rate) }
     fun setBusySend(b: BusySend) = viewModelScope.launch { repo.setBusySend(b) }
