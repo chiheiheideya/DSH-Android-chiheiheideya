@@ -855,7 +855,7 @@ private fun DisplaySection(vm: SettingsViewModel) {
     Spacer(Modifier.height(14.dp))
     // 刷新率
     Text(stringResource(R.string.screen_refresh_rate), Modifier.padding(horizontal = 16.dp), style = DshType.s14m, color = c.labelPrimary)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("当前：" + current + " 帧" + (if (requested == 0) "（自动）" else ""), Modifier.weight(1f), style = DshType.xxs12, color = c.labelTertiary)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(30, 60, 120, 144, 165, 188).forEach { r ->
