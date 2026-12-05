@@ -475,6 +475,14 @@ private fun PhoneSection(vm: SettingsViewModel, onNotificationApps: () -> Unit) 
         val kind = remember { RomKeepAlive.kinds(KeepAliveLauncher.rom.vendor).first() }
         SettingsRow(stringResource(R.string.keep_alive), keepAliveHint(kind, zh), onClick = { KeepAliveLauncher.open(context, kind) },
             trailing = { DIcon(R.drawable.dsw_chevron_right_outline, size = 14.dp, tint = c.labelTertiary) })
+        SettingsGroupTitle("引擎")
+        SettingsRow(stringResource(R.string.engine), when (val e = engine) {
+            EngineState.Ready -> stringResource(R.string.engine_ready); EngineState.Starting -> stringResource(R.string.starting_engine)
+            EngineState.Stopped -> stringResource(R.string.engine_idle); is EngineState.Failed -> e.message.take(300)
+        }, leading = { StateDot(when (engine) { EngineState.Ready -> DotKind.Done; is EngineState.Failed -> DotKind.Error; else -> DotKind.Idle }) },
+            trailing = { DButton(stringResource(R.string.restart_engine), { vm.restartEngine(); vm.runDoctor() }, variant = BtnVariant.Outline, size = BtnSize.Sm) })
+        KeepAliveCard(vm)
+
         // 自动检查: one tap starts a read-only self-check conversation (tools, node tree, DO paths).
         SettingsRow(stringResource(R.string.self_check), stringResource(R.string.self_check_desc),
             trailing = {
@@ -615,11 +623,6 @@ private fun AboutSection(vm: SettingsViewModel) {
             Text(msg, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), style = DshType.xxs12, color = c.labelTertiary)
         }
         val s by vm.settings.collectAsStateWithLifecycle()
-        SettingsRow(stringResource(R.string.engine), when (val e = engine) {
-            EngineState.Ready -> stringResource(R.string.engine_ready); EngineState.Starting -> stringResource(R.string.starting_engine)
-            EngineState.Stopped -> stringResource(R.string.engine_idle); is EngineState.Failed -> e.message.take(300)
-        }, leading = { StateDot(when (engine) { EngineState.Ready -> DotKind.Done; is EngineState.Failed -> DotKind.Error; else -> DotKind.Idle }) },
-            trailing = { DButton(stringResource(R.string.restart_engine), { vm.restartEngine(); vm.runDoctor() }, variant = BtnVariant.Outline, size = BtnSize.Sm) })
         // 导入/导出失败日志：放在「引擎」下面，和引擎日志挨着，方便直接看/截图
         val transferError by vm.transferError.collectAsStateWithLifecycle()
         transferError?.let { err ->
@@ -666,8 +669,6 @@ private fun AboutSection(vm: SettingsViewModel) {
             trailing = { DIcon(R.drawable.dsw_chevron_right_outline, size = 14.dp, tint = c.labelTertiary) })
     }
     report?.let { DiagnosticsSheet(it, vm::closeDiagnostics) }
-    SettingsGroupTitle(stringResource(R.string.keep_alive))
-    KeepAliveCard(vm)
     vm.engineLog?.let { log ->
         SettingsGroupTitle(stringResource(R.string.engine_log))
         CodeCard(log, label = "engine.log", maxHeight = 320.dp)
