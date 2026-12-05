@@ -59,7 +59,7 @@ class ActivityLauncher @Inject constructor(
         val plain = Intent(intent).apply { lists.forEach { removeExtra(it.first) } }
         val uri = plain.toUri(Intent.URI_INTENT_SCHEME)
         val r = shizuku.exec(buildString {
-            append("am start -W")
+            append("am start")
             if (displayId != null) append(" --display $displayId")
             lists.forEach { (k, l) -> if (l.isNotEmpty()) append(" --eial ${shellQuote(k)} ${l.joinToString(",")}") }
             append(" ${shellQuote(uri)}")
