@@ -537,6 +537,9 @@ private fun AboutSection(vm: SettingsViewModel) {
                     io.github.jackwener.dsh.core.platform.DataTransfer.restartIntoRestore(context)
                 }, variant = BtnVariant.Outline, size = BtnSize.Sm)
             })
+        io.github.jackwener.dsh.feature.update.MyVersionRow(vm.updater)
+        io.github.jackwener.dsh.feature.update.OfficialUpdateRow()
+        io.github.jackwener.dsh.feature.update.UpdateSettingsRows(vm.updater, s.autoUpdateCheck, { vm.setAutoUpdateCheck(it) })
         var exportState by remember { mutableStateOf<String?>(null) }
         var importState by remember { mutableStateOf<String?>(null) }
         // 数据导入（文件夹）：选「数据导出」整包或「按会话分目录」的导出；会话现在就导入完，不用重启。
@@ -625,9 +628,6 @@ private fun AboutSection(vm: SettingsViewModel) {
             Text(msg, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), style = DshType.xxs12, color = c.labelTertiary)
         }
         val s by vm.settings.collectAsStateWithLifecycle()
-        io.github.jackwener.dsh.feature.update.MyVersionRow(vm.updater)
-        io.github.jackwener.dsh.feature.update.UpdateSettingsRows(vm.updater, s.autoUpdateCheck, { vm.setAutoUpdateCheck(it) })
-        io.github.jackwener.dsh.feature.update.OfficialUpdateRow()
         SettingsRow(stringResource(R.string.engine), when (val e = engine) {
             EngineState.Ready -> stringResource(R.string.engine_ready); EngineState.Starting -> stringResource(R.string.starting_engine)
             EngineState.Stopped -> stringResource(R.string.engine_idle); is EngineState.Failed -> e.message.take(300)
@@ -641,11 +641,6 @@ private fun AboutSection(vm: SettingsViewModel) {
         }
         // A plugin that keeps the engine from starting: start once with every third-party plugin paused (PLUGINS-DESIGN §7.6).
         val ext: io.github.jackwener.dsh.feature.extensions.ExtensionsViewModel = hiltViewModel()
-        SettingsRow(stringResource(R.string.ext_safe_mode_start), stringResource(R.string.ext_safe_mode_start_desc),
-            trailing = { DButton(stringResource(R.string.ext_safe_mode_start), { ext.startSafeMode(); vm.runDoctor() }, variant = BtnVariant.Outline, size = BtnSize.Sm) })
-        SettingsRow(stringResource(R.string.about_disclaimer_title), stringResource(R.string.about_disclaimer), divider = true)
-        // Attribution for the bundled official Shizuku APK (Apache-2.0); tap shows the license shipped with it.
-        val shizukuLicense = remember { runCatching { vm.context.assets.open("shizuku/LICENSE").bufferedReader().use { it.readText() } }.getOrNull() }
         var showLicense by remember { mutableStateOf(false) }
         if (shizukuLicense != null) SettingsRow(stringResource(R.string.about_oss_title),
             stringResource(R.string.about_oss_shizuku, io.github.jackwener.dsh.BuildConfig.SHIZUKU_VERSION), divider = true,
