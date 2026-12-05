@@ -295,8 +295,11 @@ class SettingsViewModel @Inject constructor(
     val transferError = sessions.transferError
 
     /** 导出全部会话 (migration to another build). */
-    fun exportSessions(onDone: (String) -> Unit) = viewModelScope.launch {
-        onDone(runCatching { sessions.exportSessions() }.getOrElse { "导出失败：" + (it.message ?: "未知错误") })
+    fun exportSessions(onDone: (String) -> Unit) = exportSessions(null, onDone)
+
+    /** 按选择导出（null = 全部）。 */
+    fun exportSessions(only: Set<String>?, onDone: (String) -> Unit) = viewModelScope.launch {
+        onDone(runCatching { sessions.exportSessions(only) }.getOrElse { "导出失败：" + (it.message ?: "未知错误") })
     }
 
     /** 导入会话 from the export folder; reports sessions added (-1 = no folder, -2 = failed). */
