@@ -283,6 +283,14 @@ private fun PluginsTab(vm: ExtensionsViewModel, open: (Route) -> Unit) {
         }
     }
 
+    // 安全模式：插件最下面的排查入口（暂停全部插件并重启）
+    SettingsGroupTitle("安全模式")
+    SettingsCard {
+        SettingsRow("以安全模式启动", "暂停全部插件并重启，用来排查插件问题。", stacked = true) {
+            DButton("重启", { vm.startSafeMode() }, variant = BtnVariant.Outline, size = BtnSize.Sm)
+        }
+    }
+
     // 发现: every configured index (the curated one by default).
     val installedNames = list?.plugins.orEmpty().map { it.name }.toSet()
     val title = market.indexes.firstOrNull()?.title?.get(lang) ?: stringResource(R.string.ext_indexes_curated)
