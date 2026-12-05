@@ -956,10 +956,10 @@ class SessionStore @Inject constructor(
      * 逐会话、逐页（500 条）写出：整库一次性序列化会吃掉几十 MB 内存并闪退（旧实现就是这么崩的）。
      * 这个目录同时就是「导入数据（文件夹）」认的「按会话分目录」结构，可以直接拿去别的版本导入。
      */
-    suspend fun exportSessions(): String = withContext(Dispatchers.IO) {
+    suspend fun exportSessions(only: Set<String>? = null): String = withContext(Dispatchers.IO) {
         // 绝不把异常漏出协程：viewModelScope 里的未捕获异常会直接让 App 崩掉（旧版「导出/导入会话」闪退）。
         try {
-            exportSessionsInner()
+            exportSessionsInner(only)
         } catch (e: Throwable) {
             android.util.Log.w(TAG, "export sessions failed", e)
             transferError.value = "导出失败：" + (e.message ?: e.javaClass.simpleName)
@@ -967,12 +967,12 @@ class SessionStore @Inject constructor(
         }
     }
 
-    private suspend fun exportSessionsInner(): String = withContext(Dispatchers.IO) {
+    private suspend fun exportSessionsInner(only: Set<String>? = null): String = withContext(Dispatchers.IO) {
         val root = sessionsExportDir()
         root.listFiles()?.forEach { runCatching { it.deleteRecursively() } }
         root.mkdirs()
         var exported = 0
-        for (row in dao.allSessions()) {
+        for (row in dao.allSessions().filter { only == null || it.id in only }) {
             val dir = File(root, safeName(row.title, row.id)).apply { mkdirs() }
             File(dir, "session.json").writeText(buildJsonObject {
                 put("id", row.id); put("title", row.title)
