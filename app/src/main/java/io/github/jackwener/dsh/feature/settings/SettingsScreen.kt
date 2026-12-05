@@ -476,6 +476,7 @@ private fun PhoneSection(vm: SettingsViewModel, onNotificationApps: () -> Unit) 
         val kind = remember { RomKeepAlive.kinds(KeepAliveLauncher.rom.vendor).first() }
         SettingsRow(stringResource(R.string.keep_alive), keepAliveHint(kind, zh), onClick = { KeepAliveLauncher.open(context, kind) },
             trailing = { DIcon(R.drawable.dsw_chevron_right_outline, size = 14.dp, tint = c.labelTertiary) })
+
         SettingsGroupTitle("引擎")
         SettingsRow(stringResource(R.string.engine), when (val e = engine) {
             EngineState.Ready -> stringResource(R.string.engine_ready); EngineState.Starting -> stringResource(R.string.starting_engine)
