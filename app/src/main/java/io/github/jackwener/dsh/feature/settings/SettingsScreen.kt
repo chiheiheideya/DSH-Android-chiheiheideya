@@ -827,46 +827,82 @@ private fun DisplaySection(vm: SettingsViewModel) {
     val c = Dsh.colors
     val context = androidx.compose.ui.platform.LocalContext.current
     val mode by svm.displayMode.collectAsStateWithLifecycle()
-    val rate by svm.refreshRate.collectAsStateWithLifecycle()
     var notice by remember { mutableStateOf<String?>(null) }
-    val supported = remember {
+    val display = remember {
+        runCatching { context.getSystemService(android.content.Context.WINDOW_SERVICE).let { (it as android.view.WindowManager).defaultDisplay } }.getOrNull()
+    }
+    val hwMax = remember { display?.supportedModes?.maxOfOrNull { Math.round(it.refreshRate) } ?: 60 }
+    val sysRate = remember { display?.refreshRate?.let { Math.round(it) } ?: 60 }
+    // 当前应用请求的帧率（设置里已保存的，或系统当前）
+    val requested by svm.refreshRate.collectAsStateWithLifecycle()
+    val current = if (requested > 0) requested else sysRate
+    fun apply(rate: Int) {
+        // 立即应用（不重启）
         runCatching {
-            (context.display ?: context.getSystemService(android.content.Context.WINDOW_SERVICE)?.let { (it as android.view.WindowManager).defaultDisplay })
-                ?.supportedModes?.map { Math.round(it.refreshRate) }?.distinct()?.sorted() ?: emptyList()
-        }.getOrDefault(emptyList())
+            val act = context as? android.app.Activity
+            act?.window?.attributes = act.window.attributes.apply { preferredRefreshRate = rate.toFloat() }
+        }
     }
     Spacer(Modifier.height(8.dp))
-    // 左右两个大卡片：点击切换显示方式
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        DisplayCard(stringResource(R.string.display_fullscreen), mode == "fullscreen", Modifier.weight(1f)) { svm.setDisplayMode("fullscreen") }
-        DisplayCard(stringResource(R.string.display_status), mode == "status", Modifier.weight(1f)) { svm.setDisplayMode("status") }
+    // 标题行里的中卡片
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.display_mode_title), Modifier.weight(1f), style = DshType.s14m, color = c.labelPrimary)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ModeCard("全屏模式", mode == "fullscreen", isStatus = false) { svm.setDisplayMode("fullscreen") }
+            ModeCard(if (mode == "status") "状态栏模式（默认）" else "状态栏模式", mode == "status", isStatus = true) { svm.setDisplayMode("status") }
+        }
     }
-    Spacer(Modifier.height(16.dp))
-    // 刷新率：名称后面跟快捷按钮
-    SettingsRow(stringResource(R.string.screen_refresh_rate), if (rate == 0) stringResource(R.string.refresh_auto) else rate.toString() + " 帧", divider = true,
-        trailing = {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(60, 120, 144).forEach { r ->
-                    DButton(r.toString(), {
-                        if (!supported.contains(r)) {
-                            notice = "硬件不支持：" + r + " 帧（屏幕只有 " + supported.joinToString("/") + " 帧）"
-                        } else {
-                            svm.setRefreshRate(r)
-                            notice = "已请求 " + r + " 帧；如果重启后没变化，说明系统不允许（厂商限制），并非硬件不支持"
+    Spacer(Modifier.height(14.dp))
+    // 刷新率
+    Text(stringResource(R.string.screen_refresh_rate), Modifier.padding(horizontal = 16.dp), style = DshType.s14m, color = c.labelPrimary)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("当前：" + current + " 帧" + (if (requested == 0) "（自动）" else ""), Modifier.weight(1f), style = DshType.xxs12, color = c.labelTertiary)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(30, 60, 120, 144, 165, 188).forEach { r ->
+                val selected = current == r
+                Text(r.toString(), Modifier.clip(RoundedCornerShape(8.dp))
+                    .background(if (selected) c.labelPrimary else c.hoverSolid)
+                    .clickable {
+                        when {
+                            r > hwMax -> notice = "超过屏幕可显示的刷新率!"
+                            r > sysRate && r != current -> notice = "系统不允许的刷新率，系统设置为高帧率后才可用!"
+                            r == current -> notice = "当前已是 " + r + " 帧"
+                            r == 30 -> { svm.setRefreshRate(30); apply(30); notice = "已切换到 30 帧；较低的帧率可能会影响使用体验" }
+                            else -> { svm.setRefreshRate(r); apply(r); notice = "已切换到 " + r + " 帧" }
                         }
-                    }, variant = if (rate == r) BtnVariant.Primary else BtnVariant.Outline, size = BtnSize.Sm)
-                }
+                    }.padding(horizontal = 7.dp, vertical = 4.dp),
+                    style = DshType.xxs12,
+                    color = if (selected) c.labelOnPrimary else c.labelSecondary)
             }
-        })
-    notice?.let {
-        Text(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = DshType.xxs12,
-            color = if (it.startsWith("硬件不支持")) c.error else c.labelSecondary)
+        }
     }
-    // 右下角：重启生效
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.End) {
-        Text(stringResource(R.string.display_restart_hint), style = DshType.xxs12, color = c.labelTertiary)
+    notice?.let {
+        Text(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = DshType.xxs12,
+            color = if (it.startsWith("超过") || it.startsWith("系统不允许")) c.error else c.labelSecondary)
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.End) {
+        Text("可能需要重启应用才能生效", style = DshType.xxs12, color = c.labelTertiary)
     }
 }
+
+/** 显示方式小卡片：全屏 = 灰屏 + 边框；状态栏 = 灰屏 + 顶部横条。 */
+@Composable
+private fun ModeCard(label: String, selected: Boolean, isStatus: Boolean, onClick: () -> Unit) {
+    val c = Dsh.colors
+    Column(Modifier.clip(RoundedCornerShape(10.dp))
+        .border(if (selected) 2.dp else 1.dp, if (selected) c.info else c.borderL2, RoundedCornerShape(10.dp))
+        .clickable { onClick() }.padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // 自绘图标：灰色小屏幕（状态栏模式多一条顶部横条）
+        Column(Modifier.width(34.dp).height(24.dp).clip(RoundedCornerShape(4.dp)).background(c.hoverSolid)) {
+            if (isStatus) {
+                Box(Modifier.fillMaxWidth().height(5.dp).background(c.labelTertiary))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = DshType.xxs12, color = if (selected) c.info else c.labelSecondary)
+    }
+}
+
 
 /** 显示方式的大卡片（左右并排，点击切换）。 */
 @Composable
