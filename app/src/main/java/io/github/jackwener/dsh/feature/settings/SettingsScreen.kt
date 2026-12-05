@@ -255,21 +255,6 @@ private fun GeneralSection(vm: SettingsViewModel) {
     }
     SettingsGroupTitle(stringResource(R.string.set_entry_points))
     SettingsCard {
-        val ballBlocked = (s.floatingBall || wantBall) && !canOverlay
-        SettingsRow(stringResource(R.string.floating_ball), stringResource(if (ballBlocked) R.string.overlay_needed else R.string.floating_ball_desc), divider = false,
-            onClick = if (ballBlocked) openOverlay else null,
-            trailing = { DSwitch(s.floatingBall && canOverlay, { on -> if (on && !canOverlay) openOverlay() else { wantBall = false; vm.setBall(on) } }) })
-        if (s.floatingBall && canOverlay) SettingsRow(stringResource(R.string.ball_status_setting), stringResource(R.string.ball_status_setting_desc),
-            trailing = { DSwitch(s.ballStatus, { vm.setBallStatus(it) }) })
-        SettingsRow(stringResource(R.string.default_assistant), stringResource(R.string.default_assistant_desc), onClick = { vm.openAssistantSettings(context) },
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (isAssistant) Tag(stringResource(R.string.assistant_is_default), Tone.Success)
-                    DIcon(R.drawable.dsw_chevron_right_outline, size = 14.dp, tint = Dsh.colors.labelTertiary)
-                }
-            })
-        SettingsRow(stringResource(R.string.voice_on_assist), stringResource(R.string.voice_on_assist_desc),
-            trailing = { DSwitch(s.voiceOnAssist, { vm.setVoiceOnAssist(it) }) })
         SettingsRow(stringResource(R.string.allow_external_apps), stringResource(R.string.allow_external_apps_desc),
             trailing = { DSwitch(s.allowExternalApps, { vm.setAllowExternalApps(it) }) })
     }
