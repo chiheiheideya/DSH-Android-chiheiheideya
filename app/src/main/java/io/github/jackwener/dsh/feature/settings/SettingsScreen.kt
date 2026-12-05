@@ -214,6 +214,7 @@ private fun resumeTick(): Int {
 @Composable
 private fun GeneralSection(vm: SettingsViewModel) {
     val s by vm.settings.collectAsStateWithLifecycle()
+    val engine by vm.engineState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val tick = resumeTick()
     val canOverlay = remember(tick) { Settings.canDrawOverlays(context) }
