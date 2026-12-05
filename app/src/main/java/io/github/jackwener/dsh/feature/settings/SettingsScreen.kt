@@ -517,6 +517,7 @@ private fun PhoneSection(vm: SettingsViewModel, onNotificationApps: () -> Unit) 
 @Composable
 private fun AboutSection(vm: SettingsViewModel) {
     val c = Dsh.colors
+    val s by vm.settings.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val checks by vm.doctor.collectAsStateWithLifecycle()
     val engine by vm.engineState.collectAsStateWithLifecycle()
@@ -641,6 +642,9 @@ private fun AboutSection(vm: SettingsViewModel) {
         }
         // A plugin that keeps the engine from starting: start once with every third-party plugin paused (PLUGINS-DESIGN §7.6).
         val ext: io.github.jackwener.dsh.feature.extensions.ExtensionsViewModel = hiltViewModel()
+        val shizukuLicense = remember {
+            runCatching { context.assets.open("shizuku/LICENSE").bufferedReader().use { it.readText() } }.getOrNull()
+        }
         var showLicense by remember { mutableStateOf(false) }
         if (shizukuLicense != null) SettingsRow(stringResource(R.string.about_oss_title),
             stringResource(R.string.about_oss_shizuku, io.github.jackwener.dsh.BuildConfig.SHIZUKU_VERSION), divider = true,
