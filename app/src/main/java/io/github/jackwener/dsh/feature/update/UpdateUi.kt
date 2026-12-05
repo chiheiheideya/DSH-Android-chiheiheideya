@@ -202,37 +202,41 @@ fun UpdateSettingsRows(updater: AppUpdater, autoCheck: Boolean, onAutoCheck: (Bo
     SettingsRow(stringResource(R.string.upd_auto), stringResource(R.string.upd_auto_desc), trailing = { DSwitch(autoCheck, onAutoCheck) })
 }
 
-/** 官方版检查（jackwener/DSH-Android）：只提示，不自动下载，用户手动去官方仓库更新。 */
+/** 官方版检查（jackwener/DSH-Android）：官方版本号 · 状态 · 时间前检查；有更新可跳转官方页。 */
 @Composable
 fun OfficialUpdateRow() {
     val context = LocalContext.current
-    var state by remember { mutableStateOf<String?>(null) }
     var latest by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var checkedAt by remember { mutableStateOf<Long?>(null) }
+    var busy by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val current = BuildConfig.VERSION_NAME
-    SettingsRow("官方版（jackwener 原版）", state ?: "未检查", divider = true,
-        trailing = {
-            DButton(if (latest != null && latest != current) "去更新" else "检查", {
-                val target = latest
-                if (target != null && target != current) {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/jackwener/DSH-Android/releases/latest")))
-                    }
-                } else {
-                    scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                        val v = runCatching { fetchOfficialVersion() }.getOrNull()
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                            if (v.isNullOrBlank()) {
-                                state = "获取失败（网络或仓库不可达）"
-                            } else {
-                                latest = v
-                                state = "官方版 " + v + (if (v != current) " · 有新的版本更新" else " · 无新的版本更新")
-                            }
-                        }
+    val detail = listOfNotNull(latest, status, checkedAt?.let { io.github.jackwener.dsh.core.designsystem.Fmt.stamp(context, it) + " 前检查" })
+        .joinToString(" · ").ifBlank { "尚未检查" }
+    SettingsRow("官方版本", if (busy) "检查中…" else detail, divider = true, trailing = {
+        DButton(if (latest != null && latest != current) "去更新" else "检查更新", {
+            val target = latest
+            if (target != null && target != current) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/jackwener/DSH-Android/releases/latest"))) }
+                android.widget.Toast.makeText(context, "已跳转至官方版页面", android.widget.Toast.LENGTH_SHORT).show()
+            } else if (!busy) {
+                busy = true
+                scope.launch {
+                    val v = runCatching { fetchOfficialVersion() }.getOrNull()
+                    busy = false
+                    checkedAt = System.currentTimeMillis()
+                    if (v.isNullOrBlank()) {
+                        status = "检查失败"
+                        latest = null
+                    } else {
+                        latest = v
+                        status = if (v != current) "有新的版本更新" else "已是最新版本"
                     }
                 }
-            }, variant = BtnVariant.Outline, size = BtnSize.Sm)
-        })
+            }
+        }, variant = BtnVariant.Outline, size = BtnSize.Sm)
+    })
 }
 
 /** 官方仓库 update/latest.json 的 versionName（jsDelivr 优先，raw 兜底）。 */
@@ -263,11 +267,13 @@ private fun fetchOfficialVersion(): String? {
 fun MyVersionRow(updater: AppUpdater) {
     val last by updater.lastCheck.collectAsStateWithLifecycle()
     val checking by updater.checking.collectAsStateWithLifecycle()
-    val current = BuildConfig.VERSION_NAME + " · build " + BuildConfig.VERSION_CODE
+    val current = BuildConfig.VERSION_NAME
     val upd = when (val r = last?.result) {
-        is CheckResult.Found -> " · 有新的版本更新（" + r.versionName + "）"
-        CheckResult.UpToDate -> " · 无新的版本更新"
+        is CheckResult.Found -> "有新的版本更新"
+        CheckResult.UpToDate -> "已是最新版本"
         else -> ""
     }
-    SettingsRow("当前版本", if (checking) "检查中…" else current + upd, divider = true)
+    val whenText = io.github.jackwener.dsh.core.designsystem.Fmt.stamp(androidx.compose.ui.platform.LocalContext.current, last?.at ?: 0L)
+    val detail = if (checking) "检查中…" else listOf(current, upd, if (last != null) whenText + " 前检查" else "尚未检查").filter { it.isNotBlank() }.joinToString(" · ")
+    SettingsRow("当前版本", detail, divider = true)
 }
