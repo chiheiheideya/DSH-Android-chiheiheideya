@@ -531,13 +531,14 @@ private fun AboutSection(vm: SettingsViewModel) {
         val newerInstalled = installedBuild > io.github.jackwener.dsh.BuildConfig.VERSION_CODE.toLong()
         SettingsRow(if (newerInstalled) "已安装新版本（build " + installedBuild + "）" else "DSH 地平线版",
             if (newerInstalled) "重启应用后生效（当前运行 build " + io.github.jackwener.dsh.BuildConfig.VERSION_CODE + "）"
-            else "由 DSH 智能体与 chiheiheideya 共创 · 基于 DeepSeek Harness 的社区项目，与官方无关", divider = false,
+            else "由 DSH 智能体与 chiheiheideya 共创", divider = true,
             leading = { io.github.jackwener.dsh.core.designsystem.Whale(width = 22.dp, tint = io.github.jackwener.dsh.core.designsystem.BRAND_WHALE_BLUE) },
             trailing = {
                 if (newerInstalled) io.github.jackwener.dsh.core.designsystem.DButton("重启应用", {
                     io.github.jackwener.dsh.core.platform.DataTransfer.restartIntoRestore(context)
                 }, variant = BtnVariant.Outline, size = BtnSize.Sm)
             })
+        SettingsRow("声明", "基于 DeepSeek Harness 的社区项目，与 DeepSeek 官方无关。", stacked = true, divider = true)
         io.github.jackwener.dsh.feature.update.MyVersionRow(vm.updater)
         io.github.jackwener.dsh.feature.update.OfficialUpdateRow()
         io.github.jackwener.dsh.feature.update.UpdateSettingsRows(vm.updater, s.autoUpdateCheck, { vm.setAutoUpdateCheck(it) })
