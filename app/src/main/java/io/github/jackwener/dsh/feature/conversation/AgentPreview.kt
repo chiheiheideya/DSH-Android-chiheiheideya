@@ -68,7 +68,7 @@ fun AgentPreview(vm: HomeViewModel, displayId: Int) {
     val frame = rememberAgentFrame(vm, displayId, PREVIEW_WIDTH)
     Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().clip(Radius.md).background(c.bgModule)
         .pressable({ open = true }, Radius.md).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.height(64.dp).aspectRatio(frame?.let { it.width.toFloat() / it.height } ?: 0.46f).clip(Radius.sm).background(c.bgBase).hairline(Radius.sm, c.borderL2),
+        Box(Modifier.height(128.dp).aspectRatio(frame?.let { it.width.toFloat() / it.height } ?: 0.46f).clip(Radius.sm).background(c.bgBase).hairline(Radius.sm, c.borderL2),
             contentAlignment = Alignment.Center) {
             if (frame != null) Image(frame, null, contentScale = ContentScale.Fit) else Spinner()
         }
@@ -101,5 +101,5 @@ private fun AgentScreenDialog(vm: HomeViewModel, displayId: Int, onClose: () -> 
     }
 }
 
-private const val PREVIEW_WIDTH = 360
+private const val PREVIEW_WIDTH = 720
 private const val FULL_WIDTH = 720
