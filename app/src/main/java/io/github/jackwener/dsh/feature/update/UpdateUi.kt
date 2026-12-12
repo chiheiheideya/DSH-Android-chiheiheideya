@@ -190,15 +190,6 @@ fun UpdateSettingsRows(updater: AppUpdater, autoCheck: Boolean, onAutoCheck: (Bo
             })
         }
     }
-    SettingsRow(stringResource(R.string.upd_check), detail, trailing = {
-        when {
-            checking -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Spinner(); Text(stringResource(R.string.upd_checking), style = DshType.xs13, color = c.labelTertiary)
-            }
-            state != UpdateState.None -> DButton(stringResource(R.string.upd_view), updater::showPrompt, size = BtnSize.Sm)
-            else -> DButton(stringResource(R.string.upd_check), updater::checkNow, variant = BtnVariant.Outline, size = BtnSize.Sm)
-        }
-    })
     SettingsRow(stringResource(R.string.upd_auto), stringResource(R.string.upd_auto_desc), trailing = { DSwitch(autoCheck, onAutoCheck) })
 }
 
