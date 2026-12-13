@@ -296,7 +296,7 @@ private fun TermuxBanner() {
             val pct = if (v.total > 0) (v.done * 100 / v.total).coerceIn(0, 100).toInt() else 0
             val frac = if (v.total > 0) (v.done.toFloat() / v.total).coerceIn(0f, 1f) else 0f
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().statusBarsPadding()
-                .padding(horizontal = 12.dp, top = 6.dp)) {
+                .padding(horizontal = 12.dp).padding(top = 6.dp)) {
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
                     .background(c.bgLayer1)
@@ -324,7 +324,7 @@ private fun TermuxBanner() {
             }
         }
         is io.github.jackwener.dsh.core.platform.TermuxEnv.State.Failed -> androidx.compose.foundation.layout.Box(
-            androidx.compose.ui.Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, top = 6.dp)) {
+            androidx.compose.ui.Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp).padding(top = 6.dp)) {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
                 .background(c.error.copy(alpha = 0.08f))
