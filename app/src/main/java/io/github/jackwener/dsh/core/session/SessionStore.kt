@@ -652,6 +652,10 @@ class SessionStore @Inject constructor(
      * the ended turn (one task), then sends the app's continuation prompt, which tells the model not
      * to repeat what already took effect.
      */
+    /** 模型安排的"稍后继续"：sessionId → 到期时间（毫秒）。 */
+    private val scheduledContinue = kotlinx.coroutines.flow.MutableStateFlow<Map<String, Long>>(emptyMap())
+    private val scheduledJobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
+
     /** 模型安排稍后继续：delayMs 后自动给该会话发继续提示。 */
     fun scheduleContinue(sessionId: String, delayMs: Long) {
         cancelContinue(sessionId)
