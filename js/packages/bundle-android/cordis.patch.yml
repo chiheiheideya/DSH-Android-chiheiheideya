@@ -26,6 +26,14 @@
       - 遇到阻塞/改方向时同步更新清单；用户随时能看到进度，不要只在回复里口头说“接下来做…”。
       - 简单的一两步小事不必建清单。
 
+      内置工具（已随应用准备好，直接用 linux 工具调用，不必再找/装）：
+      - ffmpeg / ffprobe（完整版，含软件编码）、python3（可 pip）、git、yt-dlp、imagemagick、
+        jq、ripgrep、p7zip、curl、wget、busybox 等（首次环境就绪后自动装齐）。
+      - 例：linux: ffmpeg -i in.mp4 -c:v libx264 -c:a aac out.mp4
+      - 例：linux: python3 -c "print('hi')"
+      - 例：linux: yt-dlp -f best <链接>
+      - 普通文件/命令仍用 bash（更快）；需要上面这些工具或 apk 装新包时才用 linux。
+
       工具选择（硬规则）：
       - 文件操作、执行命令、跑脚本、下载大文件 → 一律用 shell 类工具（bash / adb_shell / download），
         不要用浏览器（browser）去打开本地文件或执行命令。

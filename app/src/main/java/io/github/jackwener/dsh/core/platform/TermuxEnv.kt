@@ -70,6 +70,8 @@ object TermuxEnv {
                     }
                 }
                 _state.value = State.Done(rootfs(app).absolutePath)
+                // 环境就绪后自动预装常用工具（一次；模型随即可用 ffmpeg/python/git 等）
+                runCatching { preinstall(app) }
             } catch (t: Throwable) {
                 _state.value = State.Failed(t.message ?: t.javaClass.simpleName)
             }
@@ -193,6 +195,23 @@ object TermuxEnv {
     }
 
     /** 下载（断点续传 + 3 次重试）：网络不稳时不会每次从头再来。 */
+    /** 预装常用工具：一条 apk add 装齐（后台执行，失败不影响环境本身）。 */
+    private fun preinstall(ctx: Context) {
+        val proot = File(base(ctx), "proot/usr/bin/proot")
+        val rootfs = rootfs(ctx)
+        if (!proot.isFile || !File(rootfs, "bin/sh").exists()) return
+        kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
+            runCatching {
+                val pb = ProcessBuilder(proot.absolutePath, "-r", rootfs.absolutePath,
+                    "-b", "/sdcard", "-b", "/storage", "-w", "/root", "/bin/sh", "-c",
+                    "apk update >/dev/null 2>&1; apk add --no-cache ffmpeg python3 py3-pip git yt-dlp imagemagick jq ripgrep p7zip curl wget")
+                pb.environment()["LD_LIBRARY_PATH"] = File(base(ctx), "proot/usr/lib").absolutePath
+                pb.environment()["PROOT_TMP_DIR"] = File(ctx.cacheDir, "proot").apply { mkdirs() }.absolutePath
+                pb.start().waitFor()
+            }
+        }
+    }
+
     private suspend fun download(url: String, target: File, onProgress: (Long, Long) -> Unit) = withContext(Dispatchers.IO) {
         var lastErr: String = "unknown"
         for (attempt in 1..3) {
