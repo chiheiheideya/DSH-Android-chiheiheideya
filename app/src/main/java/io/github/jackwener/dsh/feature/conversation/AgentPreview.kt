@@ -94,12 +94,12 @@ private fun AgentScreenDialog(vm: HomeViewModel, displayId: Int, onClose: () -> 
             vm.takeOverAgentScreen { ok -> busy = false; if (ok) { taken = true; onClose() } }
         }, enabled = !busy && !taken)
     }) {
-        Box(Modifier.fillMaxWidth().heightIn(max = 520.dp), contentAlignment = Alignment.Center) {
-            if (frame != null) Image(frame, null, Modifier.clip(Radius.sm), contentScale = ContentScale.Fit)
+        Box(Modifier.fillMaxWidth().heightIn(max = 900.dp), contentAlignment = Alignment.Center) {
+            if (frame != null) Image(frame, null, Modifier.fillMaxWidth().clip(Radius.sm), contentScale = ContentScale.Fit)
             else Box(Modifier.height(200.dp), contentAlignment = Alignment.Center) { Spinner() }
         }
     }
 }
 
 private const val PREVIEW_WIDTH = 720
-private const val FULL_WIDTH = 720
+private const val FULL_WIDTH = 1440

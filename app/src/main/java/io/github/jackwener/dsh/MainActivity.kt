@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -279,44 +284,62 @@ class MainActivity : ComponentActivity() {
 }
 
 
-/** 顶部横幅：内置 Termux 环境下载进度 / 失败原因；完成或未开始时不显示。 */
+/** 顶部横幅：内置 Linux(Termux) 环境下载进度 / 失败原因；完成或未开始时隐藏。 */
 @androidx.compose.runtime.Composable
 private fun TermuxBanner() {
     val st by io.github.jackwener.dsh.core.platform.TermuxEnv.state.collectAsStateWithLifecycle()
     val c = io.github.jackwener.dsh.core.designsystem.Dsh.colors
     when (val v = st) {
         is io.github.jackwener.dsh.core.platform.TermuxEnv.State.Downloading -> {
-            val pct = if (v.total > 0) (v.done * 100 / v.total).coerceIn(0, 100) else 0
+            val pct = if (v.total > 0) (v.done * 100 / v.total).coerceIn(0, 100).toInt() else 0
+            val frac = if (v.total > 0) (v.done.toFloat() / v.total).coerceIn(0f, 1f) else 0f
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().statusBarsPadding()
-                .background(c.info.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                androidx.compose.material3.Text("正在下载 " + v.label + " " + pct + "%",
-                    style = io.github.jackwener.dsh.core.designsystem.DshType.xs13, color = c.labelSecondary)
+                .padding(horizontal = 12.dp, top = 6.dp)) {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .background(c.bgLayer1)
+                    .border(1.dp, c.borderL1, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = androidx.compose.ui.Modifier.size(16.dp), strokeWidth = 2.dp, color = c.info)
+                        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.width(10.dp))
+                        androidx.compose.material3.Text("正在准备 Linux 环境", androidx.compose.ui.Modifier.weight(1f),
+                            style = io.github.jackwener.dsh.core.designsystem.DshType.s14m, color = c.labelPrimary)
+                        androidx.compose.material3.Text(pct.toString() + "%",
+                            style = io.github.jackwener.dsh.core.designsystem.DshType.s14m, color = c.info)
+                    }
+                    androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(8.dp))
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().height(6.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape).background(c.borderL2)) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth(frac).height(6.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape).background(c.info))
+                    }
+                    androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(6.dp))
+                    androidx.compose.material3.Text(v.label + " " + (v.done / 1024 / 1024) + "MB / " + (if (v.total > 0) (v.total / 1024 / 1024).toString() else "?") + "MB",
+                        style = io.github.jackwener.dsh.core.designsystem.DshType.xxs12, color = c.labelTertiary)
+                }
             }
         }
         is io.github.jackwener.dsh.core.platform.TermuxEnv.State.Failed -> androidx.compose.foundation.layout.Box(
-            androidx.compose.ui.Modifier.fillMaxWidth().statusBarsPadding().background(c.error.copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
-            androidx.compose.material3.Text("Termux 环境下载失败：" + v.reason + "（重启应用可重试）",
-                style = io.github.jackwener.dsh.core.designsystem.DshType.xs13, color = c.labelSecondary)
+            androidx.compose.ui.Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, top = 6.dp)) {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth()
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                .background(c.error.copy(alpha = 0.08f))
+                .border(1.dp, c.error.copy(alpha = 0.4f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp)) {
+                androidx.compose.material3.Text("Linux 环境下载失败", style = io.github.jackwener.dsh.core.designsystem.DshType.s14m, color = c.error)
+                androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(4.dp))
+                androidx.compose.material3.Text(v.reason, style = io.github.jackwener.dsh.core.designsystem.DshType.xxs12, color = c.labelSecondary)
+                androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(8.dp))
+                androidx.compose.foundation.layout.Row {
+                    io.github.jackwener.dsh.core.designsystem.DButton("重试", {
+                        io.github.jackwener.dsh.core.platform.TermuxEnv.ensure(this@MainActivity.applicationContext)
+                    }, variant = io.github.jackwener.dsh.core.designsystem.BtnVariant.Outline,
+                        size = io.github.jackwener.dsh.core.designsystem.BtnSize.Sm)
+                }
+            }
         }
         else -> {}
-    }
-}
-
-
-/** 右上角时钟：HH:mm，每 30 秒刷新（全屏状态下代替系统状态栏）。 */
-@androidx.compose.runtime.Composable
-private fun ClockChip() {
-    val now by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
-        while (true) {
-            value = System.currentTimeMillis()
-            kotlinx.coroutines.delay(30_000)
-        }
-    }
-    val fmt = androidx.compose.runtime.remember { java.text.SimpleDateFormat("h:mm a", java.util.Locale.CHINA) }
-    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth()
-        .padding(end = 12.dp, top = 4.dp), contentAlignment = androidx.compose.ui.Alignment.TopEnd) {
-        androidx.compose.material3.Text(fmt.format(java.util.Date(now)),
-            style = io.github.jackwener.dsh.core.designsystem.DshType.xs13,
-            color = io.github.jackwener.dsh.core.designsystem.Dsh.colors.labelTertiary)
     }
 }
