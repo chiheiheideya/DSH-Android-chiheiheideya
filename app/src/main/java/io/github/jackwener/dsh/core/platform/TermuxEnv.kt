@@ -230,6 +230,12 @@ object TermuxEnv {
                 conn.readTimeout = 60_000
                 if (existing > 0) conn.setRequestProperty("Range", "bytes=" + existing + "-")
                 val code = conn.responseCode
+                if (code == 416) {
+                    // 416 = 现有文件已达到/超过远端长度：当作已下载完成
+                    conn.disconnect()
+                    if (target.length() > 0) return@withContext
+                    lastErr = "HTTP 416"; continue
+                }
                 if (code != 200 && code != 206) { lastErr = "HTTP " + code; conn.disconnect(); continue }
                 val total = if (code == 206) existing + conn.contentLengthLong else conn.contentLengthLong
                 conn.inputStream.use { input ->
