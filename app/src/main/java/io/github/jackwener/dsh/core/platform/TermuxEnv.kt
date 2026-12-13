@@ -50,7 +50,11 @@ object TermuxEnv {
                     return@launch
                 }
                 if (rootfs(app).exists()) rootfs(app).deleteRecursively()
-                tmp.renameTo(rootfs(app))
+                // renameTo 在部分机型/目录会失败：退回递归复制
+                if (!tmp.renameTo(rootfs(app))) {
+                    tmp.copyRecursively(rootfs(app), overwrite = true)
+                    tmp.deleteRecursively()
+                }
                 tarGz.delete()
                 // proot：作为可选组件下载并拆包（失败不影响 rootfs 就绪）
                 runCatching {
