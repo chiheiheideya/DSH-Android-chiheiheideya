@@ -157,6 +157,7 @@ class SessionStore @Inject constructor(
     val conversations: Flow<List<SessionEntity>> = dao.observeTopLevel().map { rows -> rows.filter(SessionVisibility::listed) }
 
     init {
+        ContinueScheduler.handler = { id -> continueTask(id) }
         // Rows still marked running belong to a previous app process (both processes died): the
         // turn is gone, so show it as interrupted with 继续 rather than silently idle.
         scope.launch {
@@ -652,30 +653,10 @@ class SessionStore @Inject constructor(
      * the ended turn (one task), then sends the app's continuation prompt, which tells the model not
      * to repeat what already took effect.
      */
-    /** 模型安排的"稍后继续"：sessionId → 到期时间（毫秒）。 */
-    private val scheduledContinue = kotlinx.coroutines.flow.MutableStateFlow<Map<String, Long>>(emptyMap())
-    private val scheduledJobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
-
-    /** 模型安排稍后继续：delayMs 后自动给该会话发继续提示。 */
-    fun scheduleContinue(sessionId: String, delayMs: Long) {
-        cancelContinue(sessionId)
-        val at = System.currentTimeMillis() + delayMs.coerceIn(1_000, 7L * 24 * 3600 * 1000)
-        scheduledContinue.value = scheduledContinue.value + (sessionId to at)
-        scheduledJobs[sessionId] = scope.launch {
-            kotlinx.coroutines.delay(delayMs.coerceIn(1_000, 7L * 24 * 3600 * 1000))
-            scheduledContinue.value = scheduledContinue.value - sessionId
-            scheduledJobs.remove(sessionId)
-            runCatching { continueTask(sessionId) }
-        }
-    }
-
-    fun cancelContinue(sessionId: String) {
-        scheduledJobs.remove(sessionId)?.cancel()
-        if (scheduledContinue.value.containsKey(sessionId)) scheduledContinue.value = scheduledContinue.value - sessionId
-    }
-
-    /** 当前会话的"稍后继续"到期时间（给 UI 显示倒计时）。 */
-    fun continueAt(sessionId: String): Long? = scheduledContinue.value[sessionId]
+    /** 模型安排稍后继续（委托给 ContinueScheduler）。 */
+    fun scheduleContinue(sessionId: String, delayMs: Long) = ContinueScheduler.schedule(sessionId, delayMs)
+    fun cancelContinue(sessionId: String) = ContinueScheduler.cancel(sessionId)
+    fun continueAt(sessionId: String): Long? = ContinueScheduler.atOf(sessionId)
 
     suspend fun continueTask(sessionId: String) {
         if (flowOf(sessionId).value.running) return
