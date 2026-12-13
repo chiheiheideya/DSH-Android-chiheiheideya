@@ -343,3 +343,22 @@ private fun TermuxBanner() {
         else -> {}
     }
 }
+
+
+/** 右上角时钟：12 小时制（上午/下午），每 30 秒刷新。 */
+@androidx.compose.runtime.Composable
+private fun ClockChip() {
+    val now by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
+    val fmt = androidx.compose.runtime.remember { java.text.SimpleDateFormat("h:mm a", java.util.Locale.CHINA) }
+    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth()
+        .padding(end = 12.dp, top = 4.dp), contentAlignment = androidx.compose.ui.Alignment.TopEnd) {
+        androidx.compose.material3.Text(fmt.format(java.util.Date(now)),
+            style = io.github.jackwener.dsh.core.designsystem.DshType.xs13,
+            color = io.github.jackwener.dsh.core.designsystem.Dsh.colors.labelTertiary)
+    }
+}
