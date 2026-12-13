@@ -98,9 +98,6 @@ fun SessionDrawer(
     Column(Modifier.fillMaxHeight().background(c.sidebar).statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Wordmark(Modifier.weight(1f).pressable({ onNew() }, Radius.sm))
-            // 构建 DSH 本身: the fixed conversation only reachable here (wrench icon).
-            IconBtn(R.drawable.dsw_wrench_outline, onDshModify, size = 40.dp, iconSize = 18.dp, tint = c.labelSecondary,
-                contentDescription = "DSH构建")
             IconBtn(R.drawable.dsw_panel_left_outline, onClose, contentDescription = stringResource(R.string.collapse_sidebar))
         }
         Row(Modifier.padding(horizontal = 2.dp).padding(bottom = 12.dp).fillMaxWidth().height(40.dp).clip(Radius.md).background(c.hoverSolid).pressable(onNew, Radius.md),
