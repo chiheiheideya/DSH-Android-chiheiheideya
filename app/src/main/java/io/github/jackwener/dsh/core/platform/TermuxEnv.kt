@@ -192,25 +192,40 @@ object TermuxEnv {
         }
     }
 
+    /** 下载（断点续传 + 3 次重试）：网络不稳时不会每次从头再来。 */
     private suspend fun download(url: String, target: File, onProgress: (Long, Long) -> Unit) = withContext(Dispatchers.IO) {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.connectTimeout = 20_000
-        conn.readTimeout = 60_000
-        conn.instanceFollowRedirects = true
-        val total = conn.contentLengthLong
-        conn.inputStream.use { input ->
-            target.outputStream().use { out ->
-                val buf = ByteArray(64 * 1024)
-                var done = 0L
-                while (true) {
-                    val n = input.read(buf)
-                    if (n <= 0) break
-                    out.write(buf, 0, n)
-                    done += n
-                    onProgress(done, total)
+        var lastErr: String = "unknown"
+        for (attempt in 1..3) {
+            try {
+                val existing = if (target.exists()) target.length() else 0L
+                val conn = URL(url).openConnection() as HttpURLConnection
+                conn.instanceFollowRedirects = true
+                conn.connectTimeout = 20_000
+                conn.readTimeout = 60_000
+                if (existing > 0) conn.setRequestProperty("Range", "bytes=" + existing + "-")
+                val code = conn.responseCode
+                if (code != 200 && code != 206) { lastErr = "HTTP " + code; conn.disconnect(); continue }
+                val total = if (code == 206) existing + conn.contentLengthLong else conn.contentLengthLong
+                conn.inputStream.use { input ->
+                    target.outputStream(append = code == 206).use { out ->
+                        val buf = ByteArray(128 * 1024)
+                        var done = if (code == 206) existing else 0L
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            onProgress(done, total)
+                        }
+                    }
                 }
+                conn.disconnect()
+                if (total > 0 && target.length() == total) return@withContext
+                lastErr = "大小不符（" + target.length() + "/" + total + "）"
+            } catch (t: Throwable) {
+                lastErr = t.message ?: t.javaClass.simpleName
             }
         }
-        conn.disconnect()
+        throw IllegalStateException("下载失败（重试 3 次）：" + lastErr)
     }
 }
