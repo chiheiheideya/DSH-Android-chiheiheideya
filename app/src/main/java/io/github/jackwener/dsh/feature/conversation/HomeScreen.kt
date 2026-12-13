@@ -353,6 +353,30 @@ fun ComposerSlot(vm: ConversationController, composer: ComposerState, settings: 
         composer.text = listOf(draft, composer.text).filter { it.isNotBlank() }.joinToString("\n\n")
         vm.consumeRestoredDraft()
     }
+    // 模型安排的「稍后继续」：Composer 上方显示倒计时 + 取消
+    run {
+        val sched by io.github.jackwener.dsh.core.session.ContinueScheduler.at.collectAsStateWithLifecycle()
+        val at = sched[live.sessionId]
+        if (at != null) {
+            val now by androidx.compose.runtime.produceState(System.currentTimeMillis(), at) {
+                while (true) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) }
+            }
+            val left = (at - now).coerceAtLeast(0)
+            val txt = when {
+                left >= 3600_000 -> "模型将在 " + (left / 3600_000) + " 小时后继续任务"
+                left >= 60_000 -> "模型将在 " + (left / 60_000) + " 分钟后继续任务"
+                else -> "模型将在 " + (left / 1000) + " 秒后继续任务"
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                .background(Dsh.colors.info.copy(alpha = 0.08f)).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(txt, Modifier.weight(1f), style = DshType.xs13, color = Dsh.colors.info)
+                DButton("取消", { io.github.jackwener.dsh.core.session.ContinueScheduler.cancel(live.sessionId) },
+                    variant = BtnVariant.Outline, size = BtnSize.Sm)
+            }
+        }
+    }
     when {
         live.takeover != null -> TakeoverCard(live.takeover) { vm.answerTakeover(live.takeover.requestKey, it) }
         live.permission != null -> PermissionCard(live.permission) { vm.answerPermission(live.permission.requestKey, it) }
