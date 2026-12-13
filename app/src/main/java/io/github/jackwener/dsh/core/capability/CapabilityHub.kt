@@ -10,6 +10,7 @@ import io.github.jackwener.dsh.core.capability.tools.BrowserTools
 import io.github.jackwener.dsh.core.capability.tools.ClipboardTools
 import io.github.jackwener.dsh.core.capability.tools.CommsTools
 import io.github.jackwener.dsh.core.capability.tools.DhizukuTools
+import io.github.jackwener.dsh.core.capability.tools.DownloadTools
 import io.github.jackwener.dsh.core.capability.tools.FileTools
 import io.github.jackwener.dsh.core.capability.tools.KnowledgeTools
 import io.github.jackwener.dsh.core.capability.tools.LinuxTools
@@ -82,6 +83,7 @@ class CapabilityHub @Inject constructor(
     sessionTools: SessionTools,
     dhizuku: DhizukuTools,
     linux: LinuxTools,
+    download: DownloadTools,
     private val shellGate: ShellGate,
     private val guard: ActionGuard,
     private val agentScreen: AgentScreen,
@@ -89,7 +91,7 @@ class CapabilityHub @Inject constructor(
     private val experience: AppExperience,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val allTools: Map<String, Tool> = listOf(files, apps, screen, system, notifications, comms, media, clipboard, browser, ruleTools, knowledge, sessionTools, dhizuku, linux)
+    val allTools: Map<String, Tool> = listOf(files, apps, screen, system, notifications, comms, media, clipboard, browser, ruleTools, knowledge, sessionTools, dhizuku, linux, download)
         .flatMap { it.tools }.associateBy { it.name }
     @Volatile private var bridge: JsonRpcPeer? = null
     private val liveSeq = java.util.concurrent.atomic.AtomicLong()

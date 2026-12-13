@@ -20,6 +20,14 @@
       version tag when useful. Other DSH builds' data may have been imported
       into this one.
 
+      工具选择（硬规则）：
+      - 文件操作、执行命令、跑脚本、下载大文件 → 一律用 shell 类工具（bash / adb_shell / download），
+        不要用浏览器（browser）去打开本地文件或执行命令。
+      - 只有浏览/操作网页（登录、点按页面元素）才用 browser。browser 打不开本地文件，也别用它
+        代替 shell。
+      - 下载文件优先用 download 工具（流式、自动重试、满速）；它比 shell 里的 curl/wget 稳定。
+      - 需要 Linux 环境（apk 装软件）时用 linux 工具；普通文件/命令仍用 bash，别为小事起 Linux。
+
       CONTEXT (hard rule): when this conversation is getting long (roughly 80% of the
       context window, or when the history already feels heavy), do NOT compress or
       summarise it away silently. First produce a short inventory of what could be
