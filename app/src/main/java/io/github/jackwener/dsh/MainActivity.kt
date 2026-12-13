@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -289,6 +290,7 @@ class MainActivity : ComponentActivity() {
 private fun TermuxBanner() {
     val st by io.github.jackwener.dsh.core.platform.TermuxEnv.state.collectAsStateWithLifecycle()
     val c = io.github.jackwener.dsh.core.designsystem.Dsh.colors
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     when (val v = st) {
         is io.github.jackwener.dsh.core.platform.TermuxEnv.State.Downloading -> {
             val pct = if (v.total > 0) (v.done * 100 / v.total).coerceIn(0, 100).toInt() else 0
@@ -334,7 +336,7 @@ private fun TermuxBanner() {
                 androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(8.dp))
                 androidx.compose.foundation.layout.Row {
                     io.github.jackwener.dsh.core.designsystem.DButton("重试", {
-                        io.github.jackwener.dsh.core.platform.TermuxEnv.ensure(this@MainActivity.applicationContext)
+                        io.github.jackwener.dsh.core.platform.TermuxEnv.ensure(ctx.applicationContext)
                     }, variant = io.github.jackwener.dsh.core.designsystem.BtnVariant.Outline,
                         size = io.github.jackwener.dsh.core.designsystem.BtnSize.Sm)
                 }
