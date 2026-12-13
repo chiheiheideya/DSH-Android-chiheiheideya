@@ -47,7 +47,6 @@ class SessionTools @Inject constructor(private val dao: SessionDao, private val 
                 return ToolResult.text("已取消稍后继续")
             }
         },
-        object : Tool("session_search"
         object : Tool("session_search", ToolGroup.Files, Risk.read, false,
             "Search the messages of your other DSH conversations on this phone, e.g. to find what another conversation set up or decided. Returns matching snippets with the conversation titles; say which conversation you searched.",
             {
