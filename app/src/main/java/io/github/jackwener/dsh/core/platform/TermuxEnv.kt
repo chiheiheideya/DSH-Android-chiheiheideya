@@ -207,7 +207,7 @@ object TermuxEnv {
                 if (code != 200 && code != 206) { lastErr = "HTTP " + code; conn.disconnect(); continue }
                 val total = if (code == 206) existing + conn.contentLengthLong else conn.contentLengthLong
                 conn.inputStream.use { input ->
-                    target.outputStream(append = code == 206).use { out ->
+                    java.io.FileOutputStream(target, code == 206).use { out ->
                         val buf = ByteArray(128 * 1024)
                         var done = if (code == 206) existing else 0L
                         while (true) {
