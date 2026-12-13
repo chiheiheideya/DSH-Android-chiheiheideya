@@ -287,6 +287,31 @@ private fun TailActions(turn: Turn) {
     val c = Dsh.colors
     val context = LocalContext.current
     Row(Modifier.padding(top = 10.dp).offset(x = (-6).dp), verticalAlignment = Alignment.CenterVertically) {
+        // 模型安排的「稍后继续」：显示倒计时 + 取消（在 token 用量上方）
+        run {
+            val at = io.github.jackwener.dsh.core.session.ContinueScheduler.at.collectAsState().value[live.sessionId]
+            if (at != null) {
+                val now by androidx.compose.runtime.produceState(System.currentTimeMillis(), at) {
+                    while (true) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) }
+                }
+                val left = (at - now).coerceAtLeast(0)
+                val txt = when {
+                    left >= 3600_000 -> "模型将在 " + (left / 3600_000) + " 小时后继续任务"
+                    left >= 60_000 -> "模型将在 " + (left / 60_000) + " 分钟后继续任务"
+                    else -> "模型将在 " + (left / 1000) + " 秒后继续任务"
+                }
+                Row(Modifier.padding(top = 6.dp).clip(Radius.sm).background(c.info.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    io.github.jackwener.dsh.core.designsystem.DIcon(R.drawable.dsw_clock_outline, size = 12.dp, tint = c.info)
+                    Spacer(Modifier.width(6.dp))
+                    Text(txt, style = DshType.xs13, color = c.info)
+                    Spacer(Modifier.width(8.dp))
+                    io.github.jackwener.dsh.core.designsystem.DButton("取消", {
+                        io.github.jackwener.dsh.core.session.ContinueScheduler.cancel(live.sessionId)
+                    }, variant = io.github.jackwener.dsh.core.designsystem.BtnVariant.Outline, size = io.github.jackwener.dsh.core.designsystem.BtnSize.Sm)
+                }
+            }
+        }
         IconBtn(R.drawable.dsw_copy_outline, { copyText(context, turn.reply?.text ?: "") }, iconSize = 17.dp, tint = c.labelTertiary, contentDescription = stringResource(R.string.copy_reply))
         if (!turn.usage.isEmpty) {
             Spacer(Modifier.width(4.dp))
