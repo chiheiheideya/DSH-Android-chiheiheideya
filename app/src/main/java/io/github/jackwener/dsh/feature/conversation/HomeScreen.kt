@@ -74,6 +74,7 @@ import io.github.jackwener.dsh.core.designsystem.Segmented
 import io.github.jackwener.dsh.core.designsystem.Tag
 import io.github.jackwener.dsh.core.designsystem.Tone
 import io.github.jackwener.dsh.core.designsystem.Whale
+import io.github.jackwener.dsh.core.platform.TermuxEnv
 import io.github.jackwener.dsh.core.session.Conversation
 import io.github.jackwener.dsh.core.session.SessionLive
 import io.github.jackwener.dsh.feature.trajectory.TrajectoryView
@@ -273,7 +274,30 @@ private fun ConversationPane(vm: HomeViewModel, onMenu: () -> Unit, onSettings: 
                     v == SessionView.Trajectory -> TrajectoryView(vm)
                     isEmpty -> EmptyHero(vm, composer, settings, live, conv, onAutomation, onSettings)
                     // One list state per session (and per crossfading pane), so positions never leak across sessions.
-                    else -> ChatStream(conv, live, settings.workDetails, remember(live.sessionId) { androidx.compose.foundation.lazy.LazyListState() }, onInspect = vm::inspect, onRetry = vm::retry, onContinue = { vm.continueTask() }, onOpenSettings = { onSettings(it) }, modifier = Modifier.fillMaxSize())
+                    // 模型安排的「稍后继续」倒计时（token 用量在消息里，这里放聊天区上方）
+            run {
+                val at by io.github.jackwener.dsh.core.session.ContinueScheduler.at.collectAsStateWithLifecycle()
+                val my = at[live.sessionId]
+                if (my != null) {
+                    val now by androidx.compose.runtime.produceState(System.currentTimeMillis(), my) {
+                        while (true) { value = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) }
+                    }
+                    val left = (my - now).coerceAtLeast(0)
+                    val txt = when {
+                        left >= 3600_000 -> "模型将在 " + (left / 3600_000) + " 小时后继续任务"
+                        left >= 60_000 -> "模型将在 " + (left / 60_000) + " 分钟后继续任务"
+                        else -> "模型将在 " + (left / 1000) + " 秒后继续任务"
+                    }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                        .background(Dsh.colors.info.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(txt, Modifier.weight(1f), style = DshType.xs13, color = Dsh.colors.info)
+                        DButton("取消", { io.github.jackwener.dsh.core.session.ContinueScheduler.cancel(live.sessionId) },
+                            variant = BtnVariant.Outline, size = BtnSize.Sm)
+                    }
+                }
+            }
+            else -> ChatStream(conv, live, settings.workDetails, remember(live.sessionId) { androidx.compose.foundation.lazy.LazyListState() }, onInspect = vm::inspect, onRetry = vm::retry, onContinue = { vm.continueTask() }, onOpenSettings = { onSettings(it) }, modifier = Modifier.fillMaxSize())
                 }
             }
         }
