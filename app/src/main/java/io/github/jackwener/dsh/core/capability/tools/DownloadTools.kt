@@ -28,8 +28,8 @@ class DownloadTools @Inject constructor(@ApplicationContext private val context:
     override val tools = listOf(
         object : Tool("download", ToolGroup.System, Risk.write, false,
             "下载一个 HTTP/HTTPS 链接到本地文件（流式写入、自动重试 3 次、满速）。下载文件优先用它，别用 shell 的 curl/wget。", {
-                str("url", "要下载的完整链接")
-                str("path", "保存路径（绝对路径或相对 /sdcard），必须带文件名")
+                string("url", "要下载的完整链接")
+                string("path", "保存路径（绝对路径或相对 /sdcard），必须带文件名")
                 int("timeout_s", "单次尝试的读超时秒数，默认 120")
             }) {
             override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult {
