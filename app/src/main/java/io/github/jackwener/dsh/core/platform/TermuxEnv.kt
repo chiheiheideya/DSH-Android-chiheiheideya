@@ -189,6 +189,13 @@ object TermuxEnv {
                 target.outputStream().use { it.write(bytes, dataStart, size.toInt()) }
             } else if (type == '5') {
                 target.mkdirs()
+            } else if (type == '2') {
+                // 符号链接：data 区就是链接目标（Alpine 的 /bin/sh、apk 全靠它）
+                runCatching {
+                    target.parentFile?.mkdirs()
+                    val linkTo = String(bytes, dataStart, size.toInt()).trimEnd('\u0000')
+                    java.nio.file.Files.createSymbolicLink(target.toPath(), java.nio.file.Paths.get(linkTo))
+                }
             }
             pos = dataStart + ((size + 511) / 512 * 512).toInt()
         }
