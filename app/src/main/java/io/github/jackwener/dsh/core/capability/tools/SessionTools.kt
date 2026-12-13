@@ -28,8 +28,26 @@ import javax.inject.Singleton
  * session log; the answer names the conversations so the model can report what it looked at.
  */
 @Singleton
-class SessionTools @Inject constructor(private val dao: SessionDao) : ToolSet {
+class SessionTools @Inject constructor(private val dao: SessionDao, private val sessions: io.github.jackwener.dsh.core.session.SessionStore) : ToolSet {
     override val tools = listOf(
+        object : Tool("schedule_continue", ToolGroup.System, Risk.write, false,
+            "安排稍后自动继续：回复用户后，到点自动给本会话发继续提示，让模型回来查看进度/接着做。会话底部会显示「模型将在 X 后继续任务」和一个取消按钮。", {
+                int("delay_seconds", "多少秒后继续（1 秒 ~ 7 天）", required = true)
+            }) {
+            override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult {
+                val sec = (args.int("delay_seconds") ?: 0).coerceIn(1, 7 * 24 * 3600)
+                sessions.scheduleContinue(call.sessionId, sec * 1000L)
+                return ToolResult.text("已安排在 " + sec + " 秒后继续（可在会话底部取消）")
+            }
+        },
+        object : Tool("cancel_continue", ToolGroup.System, Risk.write, false,
+            "取消本会话已安排的「稍后继续」。", {}) {
+            override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult {
+                sessions.cancelContinue(call.sessionId)
+                return ToolResult.text("已取消稍后继续")
+            }
+        },
+        object : Tool("session_search"
         object : Tool("session_search", ToolGroup.Files, Risk.read, false,
             "Search the messages of your other DSH conversations on this phone, e.g. to find what another conversation set up or decided. Returns matching snippets with the conversation titles; say which conversation you searched.",
             {

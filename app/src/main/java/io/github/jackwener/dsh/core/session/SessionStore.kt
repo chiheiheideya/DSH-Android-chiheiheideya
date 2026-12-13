@@ -652,6 +652,27 @@ class SessionStore @Inject constructor(
      * the ended turn (one task), then sends the app's continuation prompt, which tells the model not
      * to repeat what already took effect.
      */
+    /** 模型安排稍后继续：delayMs 后自动给该会话发继续提示。 */
+    fun scheduleContinue(sessionId: String, delayMs: Long) {
+        cancelContinue(sessionId)
+        val at = System.currentTimeMillis() + delayMs.coerceIn(1_000, 7L * 24 * 3600 * 1000)
+        scheduledContinue.value = scheduledContinue.value + (sessionId to at)
+        scheduledJobs[sessionId] = scope.launch {
+            kotlinx.coroutines.delay(delayMs.coerceIn(1_000, 7L * 24 * 3600 * 1000))
+            scheduledContinue.value = scheduledContinue.value - sessionId
+            scheduledJobs.remove(sessionId)
+            runCatching { continueTask(sessionId) }
+        }
+    }
+
+    fun cancelContinue(sessionId: String) {
+        scheduledJobs.remove(sessionId)?.cancel()
+        if (scheduledContinue.value.containsKey(sessionId)) scheduledContinue.value = scheduledContinue.value - sessionId
+    }
+
+    /** 当前会话的"稍后继续"到期时间（给 UI 显示倒计时）。 */
+    fun continueAt(sessionId: String): Long? = scheduledContinue.value[sessionId]
+
     suspend fun continueTask(sessionId: String) {
         if (flowOf(sessionId).value.running) return
         autoContinued.remove(sessionId)
