@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -267,7 +268,14 @@ fun Composer(
             }
             // dsh file chip: name + size, removable.
             state.files.forEach { f ->
-                Row(Modifier.height(40.dp).widthIn(max = 220.dp).clip(Radius.md).background(c.selector).padding(start = 10.dp, end = 2.dp),
+                var preview by remember { mutableStateOf<String?>(null) }
+                Row(Modifier.height(40.dp).widthIn(max = 220.dp).clip(Radius.md).background(c.selector)
+                    .clickable {
+                        val ext = f.name.substringAfterLast('.', "").lowercase()
+                        if (ext in listOf("png", "jpg", "jpeg", "webp", "gif", "bmp")) preview = f.path
+                        else android.widget.Toast.makeText(context, "只有图片可直接预览；视频/文件发送后由模型查看", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    .padding(start = 10.dp, end = 2.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     DIcon(R.drawable.dsw_paperclip_outline, size = 14.dp, tint = c.labelSecondary)
                     Spacer(Modifier.width(6.dp))
@@ -276,6 +284,15 @@ fun Composer(
                         Text(android.text.format.Formatter.formatShortFileSize(context, f.size), style = DshType.tiny10, color = c.labelTertiary, maxLines = 1)
                     }
                     IconBtn(R.drawable.dsw_close_outline, { state.files.remove(f) }, size = 32.dp, iconSize = 12.dp, contentDescription = removeLabel)
+                }
+                preview?.let { p ->
+                    DDialog({ preview = null }, f.name, buttons = {
+                        DButton("关闭", { preview = null }, variant = BtnVariant.Outline, size = BtnSize.Sm)
+                    }) {
+                        val bmp = remember(p) { runCatching { android.graphics.BitmapFactory.decodeFile(p) }.getOrNull() }
+                        if (bmp != null) androidx.compose.foundation.Image(bmp.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 520.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                        else Text("无法预览这个文件", style = DshType.xs13, color = Dsh.colors.labelSecondary)
+                    }
                 }
             }
         }
