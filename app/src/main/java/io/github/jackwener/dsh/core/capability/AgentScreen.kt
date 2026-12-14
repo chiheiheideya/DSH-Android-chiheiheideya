@@ -174,10 +174,16 @@ class AgentScreen @Inject constructor(
         val m = DisplayMetrics().also {
             @Suppress("DEPRECATION") context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(it)
         }
+        // 固定方向：平板默认横屏（长边为宽），手机默认竖屏（短边为宽），不随系统旋转随机变化
+        val tablet = context.resources.configuration.smallestScreenWidthDp >= 600
+        val longSide = maxOf(m.widthPixels, m.heightPixels)
+        val shortSide = minOf(m.widthPixels, m.heightPixels)
+        val w = if (tablet) longSide else shortSide
+        val h = if (tablet) shortSide else longSide
         val created = runCatching {
             withContext(Dispatchers.IO) {
                 val svc = shizuku.service()
-                val id = svc.createDisplay(m.widthPixels, m.heightPixels, m.densityDpi)
+                val id = svc.createDisplay(w, h, m.densityDpi)
                 // An older service process (before lastDisplayError) answers without a reason.
                 id to if (id < 0) runCatching { svc.lastDisplayError() }.getOrNull() else null
             }
