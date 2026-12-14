@@ -28,7 +28,7 @@ import javax.inject.Singleton
  * session log; the answer names the conversations so the model can report what it looked at.
  */
 @Singleton
-class SessionTools @Inject constructor(private val dao: SessionDao) : ToolSet {
+class SessionTools @Inject constructor(private val dao: SessionDao, @dagger.hilt.android.qualifiers.ApplicationContext private val appCtx: android.content.Context) : ToolSet {
     override val tools = listOf(
         object : Tool("schedule_continue", ToolGroup.System, Risk.write, false,
             "安排稍后自动继续：回复用户后，到点自动给本会话发继续提示，让模型回来查看进度/接着做。会话底部会显示「模型将在 X 后继续任务」和一个取消按钮。", {
@@ -45,6 +45,32 @@ class SessionTools @Inject constructor(private val dao: SessionDao) : ToolSet {
             override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult {
                 io.github.jackwener.dsh.core.session.ContinueScheduler.cancel(call.sessionId)
                 return ToolResult.text("已取消稍后继续")
+            }
+        },
+        object : Tool("memory_read", ToolGroup.Files, Risk.read, false,
+            "读取记忆：scope=global 是跨会话的全局记忆，scope=session 是当前对话的记忆。", {
+                string("scope", "global 或 session（默认 global）")
+            }) {
+            override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult {
+                val scope = args.str("scope")?.lowercase() ?: "global"
+                val file = if (scope == "session") io.github.jackwener.dsh.core.session.MemoryStore.sessionFile(appCtx, call.sessionId)
+                           else io.github.jackwener.dsh.core.session.MemoryStore.globalFile(appCtx)
+                val text = io.github.jackwener.dsh.core.session.MemoryStore.read(file)
+                return ToolResult.text(if (text.isBlank()) "（暂无" + scope + "记忆）" else text)
+            }
+        },
+        object : Tool("memory_write", ToolGroup.Files, Risk.write, false,
+            "写入记忆（追加一段）：scope=global 写入跨会话记忆，scope=session 写入当前对话记忆。用于长期记住用户的偏好/重要事实。", {
+                string("scope", "global 或 session（默认 global）")
+                string("text", "要记住的内容", required = true)
+            }) {
+            override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult {
+                val scope = args.str("scope")?.lowercase() ?: "global"
+                val text = args.str("text") ?: return ToolResult.error("invalid_args", "缺少 text")
+                val file = if (scope == "session") io.github.jackwener.dsh.core.session.MemoryStore.sessionFile(appCtx, call.sessionId)
+                           else io.github.jackwener.dsh.core.session.MemoryStore.globalFile(appCtx)
+                io.github.jackwener.dsh.core.session.MemoryStore.append(file, text)
+                return ToolResult.text("已写入" + scope + "记忆")
             }
         },
         object : Tool("session_search", ToolGroup.Files, Risk.read, false,

@@ -110,6 +110,8 @@ enum class SettingsSection(val label: Int, val icon: Int) {
     Account(R.string.acct_nav, R.drawable.dsw_user_outline), General(R.string.set_general, R.drawable.dsw_settings_outline),
     Model(R.string.set_model, R.drawable.dsw_data_outline), Agent(R.string.set_agent, R.drawable.dsw_apps_add_outline),
     Extensions(R.string.set_extensions, R.drawable.dsw_cordis_plugin_outline),
+    /** 记忆：全局记忆 + 对话记忆。 */
+    Memory(R.string.set_memory, R.drawable.dsw_data_outline),
     /** 显示方式：全屏/状态栏 + 屏幕刷新率。 */
     Display(R.string.set_display, R.drawable.dsw_fullscreen_outline),
     Usage(R.string.set_usage, R.drawable.dsw_gauge_outline), Phone(R.string.set_phone, R.drawable.dsw_shield_outline),
@@ -154,6 +156,7 @@ fun SettingsSectionScreen(section: SettingsSection, onBack: () -> Unit, open: (R
                 io.github.jackwener.dsh.feature.account.AccountSettingsSection(vm.account, usingApiKey = hasKey)
             }
             SettingsSection.General -> GeneralSection(vm)
+            SettingsSection.Memory -> MemorySection()
             SettingsSection.Display -> DisplaySection(vm)
             SettingsSection.Model -> ModelSection(vm) { open(ProviderRoute(it.takeUnless { id -> id == NEW_PROVIDER })) }
             SettingsSection.Agent -> AgentSection(vm) { open(AppNotesRoute) }
@@ -842,6 +845,39 @@ private val OSS_NOTICE = """
 
 /** 显示方式：全屏/状态栏 + 屏幕刷新率（重启生效）。 */
 @Composable
+/** 记忆：全局记忆（跨会话）+ 对话记忆（当前/最近会话）。 */
+@Composable
+private fun MemorySection() {
+    val c = Dsh.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var global by remember { mutableStateOf("") }
+    var session by remember { mutableStateOf("") }
+    var sessionId by remember { mutableStateOf("") }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) {
+        global = io.github.jackwener.dsh.core.session.MemoryStore.read(io.github.jackwener.dsh.core.session.MemoryStore.globalFile(context))
+        val dir = java.io.File(context.filesDir, "dsh-home/sessions")
+        val recent = dir.listFiles()?.filter { it.isDirectory && java.io.File(it, "memory.md").isFile }?.maxByOrNull { it.lastModified() }
+        sessionId = recent?.name ?: ""
+        session = recent?.let { io.github.jackwener.dsh.core.session.MemoryStore.read(java.io.File(it, "memory.md")) } ?: ""
+    }
+    Spacer(Modifier.height(8.dp))
+    SettingsGroupTitle("记忆")
+    SettingsCard {
+        SettingsRow("记忆说明", "记忆是模型长期记住的信息：全局记忆跨会话保留（每次对话都可用），对话记忆只在当前对话里有效。模型用 memory_write 写入、memory_read 读取。", stacked = true, divider = false)
+    }
+    SettingsGroupTitle("全局记忆")
+    SettingsCard {
+        if (global.isBlank()) SettingsRow("暂无全局记忆", "模型记住的长期偏好/重要事实会出现在这里", stacked = true, divider = false)
+        else SettingsRow(global.take(4000), "", stacked = true, divider = false)
+    }
+    SettingsGroupTitle("对话记忆" + if (sessionId.isNotBlank()) "（最近会话）" else "")
+    SettingsCard {
+        if (session.isBlank()) SettingsRow("暂无对话记忆", "本对话里模型用 memory_write(scope=session) 写入的内容会出现在这里", stacked = true, divider = false)
+        else SettingsRow(session.take(4000), "", stacked = true, divider = false)
+    }
+}
+
 private fun DisplaySection(vm: SettingsViewModel) {
     val svm = vm
     val c = Dsh.colors

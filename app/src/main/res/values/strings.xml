@@ -438,6 +438,7 @@
     <string name="set_web">网页搜索</string>
     <string name="set_usage">用量</string>
     <string name="set_phone">手机权限</string>
+    <string name="set_memory">记忆</string>
     <string name="set_about">关于</string>
     <string name="about_build_tag">chiheiheideya~ 构建</string>
     <string name="set_permission">权限</string>
