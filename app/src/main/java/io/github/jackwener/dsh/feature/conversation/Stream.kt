@@ -161,7 +161,7 @@ private fun TurnView(
         }
         turn.reply?.let { reply ->
             Spacer(Modifier.height(12.dp))
-            SelectionContainer { DshMarkdown(reply.text) }          }
+            SelectionContainer { DshMarkdown(reply.text) }
         }
         val end = turn.endReason
         if (turn.status == TurnStatus.Stopped && turn.error == null && !running && end != EndReason.Budget) {
