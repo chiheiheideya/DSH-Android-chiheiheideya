@@ -24,8 +24,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -163,16 +161,7 @@ private fun TurnView(
         }
         turn.reply?.let { reply ->
             Spacer(Modifier.height(12.dp))
-            SelectionContainer {
-                // 长按整段复制（compose-markdown 会吃掉系统长按选择，这里补一层）
-                val ctx = androidx.compose.ui.platform.LocalContext.current
-                Box(androidx.compose.ui.Modifier.pointerInput(reply.text) {
-                    androidx.compose.foundation.gestures.detectTapGestures(onLongPress = {
-                        copyText(ctx, reply.text)
-                        android.widget.Toast.makeText(ctx, "已复制", android.widget.Toast.LENGTH_SHORT).show()
-                    })
-                }) { DshMarkdown(reply.text) }
-            }
+            SelectionContainer { DshMarkdown(reply.text) }          }
         }
         val end = turn.endReason
         if (turn.status == TurnStatus.Stopped && turn.error == null && !running && end != EndReason.Budget) {
