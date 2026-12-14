@@ -265,7 +265,7 @@ fun MyVersionRow(updater: AppUpdater) {
         CheckResult.UpToDate -> "已是最新版本"
         else -> ""
     }
-    val whenText = io.github.jackwener.dsh.core.designsystem.Fmt.relative(last?.at ?: 0L)
+    val whenText = io.github.jackwener.dsh.core.designsystem.Fmt.stamp(androidx.compose.ui.platform.LocalContext.current, last?.at ?: 0L)
     val detail = if (checking) "检查中…" else listOf(current, upd, if (last != null) whenText + " 前检查" else "尚未检查").filter { it.isNotBlank() }.joinToString(" · ")
     SettingsRow("当前版本", detail, divider = true, trailing = {
         DButton(if (checking) "检查中…" else "检查更新", { updater.checkNow() }, variant = BtnVariant.Outline, size = BtnSize.Sm)
