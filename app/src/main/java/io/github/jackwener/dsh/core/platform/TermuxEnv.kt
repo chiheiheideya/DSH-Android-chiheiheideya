@@ -44,7 +44,11 @@ object TermuxEnv {
                 val tarGz = File(base, "rootfs.tar.gz")
                 download(ROOTFS_URL, tarGz) { done, total -> _state.value = State.Downloading("Linux 环境", done, total) }
                 val tmp = File(base, "rootfs.tmp").apply { deleteRecursively(); mkdirs() }
-                val ok = runCatching { untarGz(tarGz, tmp) }.getOrDefault(false)
+                // 用系统 tar（toybox 支持 -z，实测可靠）；Java 自解压太慢/不全
+                val ok = runCatching {
+                    ProcessBuilder("/system/bin/tar", "-xzf", tarGz.absolutePath, "-C", tmp.absolutePath)
+                        .redirectErrorStream(true).start().waitFor() == 0
+                }.getOrDefault(false)
                 if (!ok || !File(tmp, "bin/sh").exists()) {
                     _state.value = State.Failed("解压 Linux 环境失败（rootfs 不完整）")
                     return@launch
