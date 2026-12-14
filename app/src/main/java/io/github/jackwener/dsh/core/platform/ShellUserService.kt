@@ -160,6 +160,15 @@ class ShellUserService : IShellService.Stub() {
     }
 
     override fun captureDisplay(displayId: Int, maxWidth: Int): ByteArray? {
+        // 先丢弃 ImageReader 里的陈旧缓冲，短等新帧；避免返回上一次的画面
+        val s0 = synchronized(displays) { displays[displayId] }
+        if (s0 != null) {
+            runCatching { s0.reader.acquireLatestImage()?.close() }
+            val deadline = System.currentTimeMillis() + 400
+            while (System.currentTimeMillis() < deadline && runCatching { s0.reader.acquireLatestImage() }.getOrNull() == null) {
+                try { Thread.sleep(25) } catch (_: InterruptedException) {}
+            }
+        }
         val frame = frame(displayId) ?: return null
         val out = ByteArrayOutputStream()
         synchronized(frame) {
