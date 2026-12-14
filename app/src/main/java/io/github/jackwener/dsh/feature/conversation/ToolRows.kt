@@ -103,7 +103,7 @@ fun ReasoningRow(b: Block.Reasoning, live: Boolean, detail: Boolean = false) {
     val preview = remember(b.text) { b.text.lineSequence().map { it.trim().trimStart('#', '*', '-', ' ') }.firstOrNull { it.isNotBlank() } ?: "" }
     Column {
         DisclosureRow(R.drawable.dsw_think_outline, stringResource(R.string.think), preview, open, { open = !open }, live = live,
-            onSummaryClick = { if (b.text.isNotBlank()) fullText = b.text })
+            onSummaryClick = { fullText = preview })
         ExpandBody(open) {
             Box(Modifier.padding(start = 22.dp, top = 4.dp, bottom = 4.dp)) {
                 DshMarkdown(b.text, compact = true) // 保持原有字体与排版
@@ -130,7 +130,7 @@ fun ToolRow(t: Block.Tool, sessionId: String, onInspect: (String) -> Unit) {
     var fullText by remember { mutableStateOf<String?>(null) }
     val live = t.state == ToolState.Running
     val summary = when (t.state) {
-        ToolState.Error -> zhToolError(t.error ?: ToolPresentation.summary(context, t) ?: "")
+        ToolState.Error -> t.error ?: ToolPresentation.summary(context, t) ?: ""
         ToolState.Rejected -> stringResource(R.string.tool_rejected)
         ToolState.Stopped -> stringResource(R.string.tool_stopped)
         else -> ToolPresentation.summary(context, t)
