@@ -885,8 +885,7 @@ private fun DisplaySection(vm: SettingsViewModel) {
                     .clickable {
                         when {
                             r > hwMax -> notice = "超过屏幕可显示的刷新率!"
-                            r > sysRate && r != current -> notice = "系统不允许的刷新率，系统设置为高帧率后才可用!"
-                            r == current -> notice = "当前已是 " + r + " 帧"
+                                        r == current -> notice = "当前已是 " + r + " 帧"
                             r == 30 -> { svm.setRefreshRate(30); apply(30); notice = "已切换到 30 帧；较低的帧率可能会影响使用体验" }
                             else -> { svm.setRefreshRate(r); apply(r); notice = "已切换到 " + r + " 帧" }
                         }
@@ -910,7 +909,7 @@ private fun DisplaySection(vm: SettingsViewModel) {
 private fun ModeCard(label: String, selected: Boolean, isStatus: Boolean, onClick: () -> Unit) {
     val c = Dsh.colors
     Column(Modifier.clip(RoundedCornerShape(10.dp))
-        .border(if (selected) 2.dp else 1.dp, if (selected) c.info else c.borderL2, RoundedCornerShape(10.dp))
+        .border(2.dp, if (selected) c.info else c.borderL2, RoundedCornerShape(10.dp))
         .clickable { onClick() }.padding(horizontal = 22.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // 自绘图标：灰色小屏幕（状态栏模式多一条顶部横条）
         Column(Modifier.width(52.dp).height(36.dp).clip(RoundedCornerShape(5.dp)).background(c.hoverSolid)) {
