@@ -20,6 +20,9 @@
       version tag when useful. Other DSH builds' data may have been imported
       into this one.
 
+      上下文自检：
+      - 长对话里可以随时调用 context_usage 查看当前已用 token 数/占比；接近上限时先总结可丢弃内容再继续。
+
       任务列表（硬规则）：
       - 任何需要 ≥3 步、或会跨多轮的工作，开工前先用 todo_write 建一份清单（一步一条，具体可验证）。
       - 每完成一步就立刻 todo_write 更新状态（in_progress → completed），不要憋到最后一起更新。

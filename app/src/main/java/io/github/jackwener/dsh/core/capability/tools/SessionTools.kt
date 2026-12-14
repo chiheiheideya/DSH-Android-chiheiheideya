@@ -47,6 +47,17 @@ class SessionTools @Inject constructor(private val dao: SessionDao) : ToolSet {
                 return ToolResult.text("已取消稍后继续")
             }
         },
+        object : Tool("context_usage", ToolGroup.System, Risk.read, false,
+            "查看当前会话的上下文用量：返回已用 token 数（含建议是否该压缩/总结）。模型可在长对话里主动调用它判断自己还剩多少上下文。", {}) {
+            override suspend fun invoke(args: JsonObject, call: CallContext): ToolResult {
+                val u = io.github.jackwener.dsh.core.session.ContextUsage.of(call.sessionId)
+                if (u.tokens <= 0) return ToolResult.text("当前会话尚无明显上下文占用（0 tokens）。")
+                val pct = if (u.window > 0) "（约 " + (u.tokens * 100 / u.window) + "%）" else ""
+                return ToolResult.text("当前会话上下文用量：" + u.tokens + " tokens" + pct +
+                    "（窗口 " + (if (u.window > 0) u.window.toString() else "未知") + "）。" +
+                    "接近上限时先总结可丢弃内容再继续。")
+            }
+        },
         object : Tool("session_search", ToolGroup.Files, Risk.read, false,
             "Search the messages of your other DSH conversations on this phone, e.g. to find what another conversation set up or decided. Returns matching snippets with the conversation titles; say which conversation you searched.",
             {
