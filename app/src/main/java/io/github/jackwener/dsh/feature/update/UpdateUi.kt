@@ -181,7 +181,7 @@ fun UpdateSettingsRows(updater: AppUpdater, autoCheck: Boolean, onAutoCheck: (Bo
         else -> {
             val l = last
             if (l == null) stringResource(R.string.upd_never)
-            else stringResource(R.string.upd_last, Fmt.relative(l.at), when (val r = l.result) {
+            else stringResource(R.string.upd_last, Fmt.stamp(androidx.compose.ui.platform.LocalContext.current, l.at), when (val r = l.result) {
                 CheckResult.UpToDate -> stringResource(R.string.upd_res_uptodate)
                 is CheckResult.Found -> stringResource(R.string.upd_res_found, r.versionName)
                 is CheckResult.Unsupported -> stringResource(R.string.upd_res_unsupported, r.versionName, r.minSdk)
@@ -204,7 +204,7 @@ fun OfficialUpdateRow() {
     var busy by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val current = BuildConfig.VERSION_NAME
-    val detail = listOfNotNull(latest, status, checkedAt?.let { io.github.jackwener.dsh.core.designsystem.Fmt.relative(it) + " 前检查" })
+    val detail = listOfNotNull(latest, status, checkedAt?.let { io.github.jackwener.dsh.core.designsystem.Fmt.stamp(context, it) + " 前检查" })
         .joinToString(" · ").ifBlank { "尚未检查" }
     SettingsRow("官方版本", if (busy) "检查中…" else detail, divider = true , trailing = {
         DButton(if (latest != null && latest != current) "去更新" else "检查更新", {
