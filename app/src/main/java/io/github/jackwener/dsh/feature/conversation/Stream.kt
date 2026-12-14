@@ -105,7 +105,7 @@ fun ChatStream(
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) follow = atBottom }
     LaunchedEffect(atBottom) { if (atBottom) follow = true }
     val lastIndex = conv.turns.size + live.steers.size
-    val tailKey = conv.turns.lastOrNull()?.let { it.blocks.size to it.status } to (live.running to live.steers.size)
+    val tailKey = conv.turns.lastOrNull()?.let { it.blocks.size to it.status to it.blocks.lastOrNull()?.hashCode() } to (live.running to live.steers.size)
     LaunchedEffect(tailKey, live.sessionId) { if (follow && lastIndex >= 0) listState.scrollToItem(lastIndex, Int.MAX_VALUE / 2) }
 
     Box(modifier) {
