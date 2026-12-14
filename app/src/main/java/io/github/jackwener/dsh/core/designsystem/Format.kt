@@ -13,7 +13,7 @@ object Fmt {
         val s = ((now - at) / 1000).coerceAtLeast(0)
         val r = context.resources
         return when {
-            s < 60 -> r.getString(R.string.rel_now)
+            s < 60 -> s.toString() + " 秒"
             s < 3600 -> r.getString(R.string.rel_min, s / 60)
             s < 86400 -> r.getString(R.string.rel_hour, s / 3600)
             s < 86400 * 30 -> r.getString(R.string.rel_day, s / 86400)

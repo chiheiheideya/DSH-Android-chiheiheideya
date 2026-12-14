@@ -263,6 +263,7 @@ fun MyVersionRow(updater: AppUpdater) {
     val upd = when (val r = last?.result) {
         is CheckResult.Found -> "有新的版本更新"
         CheckResult.UpToDate -> "已是最新版本"
+        is CheckResult.Failed -> "检查失败：" + r.message.take(80)
         else -> ""
     }
     val whenText = io.github.jackwener.dsh.core.designsystem.Fmt.stamp(androidx.compose.ui.platform.LocalContext.current, last?.at ?: 0L)

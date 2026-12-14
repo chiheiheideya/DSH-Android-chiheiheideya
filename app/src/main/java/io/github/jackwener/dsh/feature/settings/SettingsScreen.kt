@@ -869,7 +869,7 @@ private fun DisplaySection(vm: SettingsViewModel) {
         Text(stringResource(R.string.display_mode_title), Modifier.weight(1f), style = DshType.s14m, color = c.labelPrimary)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ModeCard("全屏模式", mode == "fullscreen", isStatus = false) { svm.setDisplayMode("fullscreen") }
-            ModeCard(if (mode == "status") "状态栏模式（默认）" else "状态栏模式", mode == "status", isStatus = true) { svm.setDisplayMode("status") }
+            ModeCard("状态栏模式", mode == "status", isStatus = true) { svm.setDisplayMode("status") }
         }
     }
     Spacer(Modifier.height(14.dp))

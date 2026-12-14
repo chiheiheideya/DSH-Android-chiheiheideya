@@ -56,10 +56,12 @@ export function assessStop(events, { limit = CONTINUE_LIMIT, earlier = null } = 
   let lastAssistant
   let nudges = 0
   let callsSinceNudge = 0
+  let scheduled = false
+  let scheduled = false
   for (const e of events) {
     if (e?.type === 'todo/write') todos = e.data?.todos ?? null
     else if (e?.type === 'assistant/message') lastAssistant = e
-    else if (e?.type === 'tool/call') callsSinceNudge++
+    else if (e?.type === 'tool/call') { callsSinceNudge++; if (/schedule_continue/.test(JSON.stringify(e.data ?? ''))) scheduled = true }
     else if (e?.type === 'user/message' && e.data?.source?.kind === CONTINUE_SOURCE) { nudges++; callsSinceNudge = 0 }
   }
   const counts = todoCounts(todos)
@@ -74,6 +76,7 @@ export function assessStop(events, { limit = CONTINUE_LIMIT, earlier = null } = 
   // A tool concluded the turn (or no answer at all): nothing to judge.
   if (lastAssistant === undefined || endedByTool) return stop('done')
   // 只有模型明确表示"还会继续做"才自动继续；todo 未完成但已正常收尾 → 不再自动打断（避免与「稍后继续」冲突/频繁打断）
+  if (scheduled) return stop('scheduled')
   if (!claims) return stop('done')
   if (ASKS_USER.test(text)) return stop('needs_user')
   // Open todos or a claim that it goes on, and the previous nudge brought no tool call: the model insists.
