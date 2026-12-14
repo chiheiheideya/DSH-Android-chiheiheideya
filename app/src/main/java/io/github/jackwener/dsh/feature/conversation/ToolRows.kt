@@ -152,7 +152,7 @@ fun ToolRow(t: Block.Tool, sessionId: String, onInspect: (String) -> Unit) {
             Column(Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ToolBody(t, info.body)
                 shots.forEach { Screenshot(it) }
-                InspectPill { onInspect(t.callId) }
+                InspectPill { open = true }
             }
         }
         // Screenshots are the point of capture tools: keep them visible without expanding.
