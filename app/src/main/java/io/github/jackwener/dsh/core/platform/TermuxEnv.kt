@@ -50,9 +50,13 @@ object TermuxEnv {
                     return@launch
                 }
                 if (rootfs(app).exists()) rootfs(app).deleteRecursively()
-                // renameTo 在部分机型/目录会失败：退回递归复制
+                // renameTo 在部分机型会失败；copyRecursively 又会被符号链接搞崩 → 用系统的 cp -r
                 if (!tmp.renameTo(rootfs(app))) {
-                    tmp.copyRecursively(rootfs(app), overwrite = true)
+                    runCatching {
+                        ProcessBuilder("/system/bin/cp", "-r", tmp.absolutePath + "/.", rootfs(app).absolutePath)
+                            .start().waitFor()
+                    }
+                    if (!File(rootfs(app), "bin/sh").exists()) tmp.copyRecursively(rootfs(app), overwrite = true)
                     tmp.deleteRecursively()
                 }
                 tarGz.delete()
