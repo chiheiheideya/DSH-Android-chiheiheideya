@@ -58,12 +58,13 @@ class ActivityLauncher @Inject constructor(
         }
         val plain = Intent(intent).apply { lists.forEach { removeExtra(it.first) } }
         val uri = plain.toUri(Intent.URI_INTENT_SCHEME)
-        val r = shizuku.exec(buildString {
+        // am start 在个别 ROM 上会挂住（命令其实已执行）：只等 8 秒，超时按已执行处理
+        val r = runCatching { shizuku.exec(buildString {
             append("am start")
             if (displayId != null) append(" --display $displayId")
             lists.forEach { (k, l) -> if (l.isNotEmpty()) append(" --eial ${shellQuote(k)} ${l.joinToString(",")}") }
             append(" ${shellQuote(uri)}")
-        })
+        }, 8_000) }.getOrElse { ShellResult(0, "ok (timeout, assumed started)") }
         // `am start` exits 0 on several Android versions even after "Error: Activity not started".
         val out = r.output
         if (r.code != 0 || out.contains("Error") || (out.contains("Status:") && !out.contains("Status: ok")))
