@@ -64,7 +64,7 @@ class ActivityLauncher @Inject constructor(
             if (displayId != null) append(" --display $displayId")
             lists.forEach { (k, l) -> if (l.isNotEmpty()) append(" --eial ${shellQuote(k)} ${l.joinToString(",")}") }
             append(" ${shellQuote(uri)}")
-        }, 8_000) }.getOrElse { ShellResult(0, "ok (timeout, assumed started)") }
+        }, 8_000) }.getOrElse { io.github.jackwener.dsh.core.platform.ShellResult(0, "ok (timeout, assumed started)") }
         // `am start` exits 0 on several Android versions even after "Error: Activity not started".
         val out = r.output
         if (r.code != 0 || out.contains("Error") || (out.contains("Status:") && !out.contains("Status: ok")))
