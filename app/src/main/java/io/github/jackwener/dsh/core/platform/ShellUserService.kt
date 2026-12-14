@@ -165,7 +165,9 @@ class ShellUserService : IShellService.Stub() {
         if (s0 != null) {
             runCatching { s0.reader.acquireLatestImage()?.close() }
             val deadline = System.currentTimeMillis() + 400
-            while (System.currentTimeMillis() < deadline && runCatching { s0.reader.acquireLatestImage() }.getOrNull() == null) {
+            while (System.currentTimeMillis() < deadline) {
+                val img = runCatching { s0.reader.acquireLatestImage() }.getOrNull()
+                if (img != null) { img.close(); break }
                 try { Thread.sleep(25) } catch (_: InterruptedException) {}
             }
         }
