@@ -200,7 +200,7 @@ private fun ToolBody(t: Block.Tool, kind: BodyKind) {
         BodyKind.Question -> InOutCard(listOf(stringResource(R.string.col_in_short) to prettyJson(t.arguments), stringResource(R.string.col_out_short) to out))
         BodyKind.InOut -> InOutCard(listOf(stringResource(R.string.col_in_short) to prettyJson(t.arguments), stringResource(R.string.col_out_short) to out))
     }
-    if (t.state == ToolState.Error && kind != BodyKind.InOut && out.isBlank()) Text(zhToolError(t.error ?: ""), style = DshType.xs13, color = c.error)
+    if (t.state == ToolState.Error && kind != BodyKind.InOut && out.isBlank()) Text(t.error ?: "", style = DshType.xs13, color = c.error)
 }
 
 private fun numbered(text: String, window: Int): String {
