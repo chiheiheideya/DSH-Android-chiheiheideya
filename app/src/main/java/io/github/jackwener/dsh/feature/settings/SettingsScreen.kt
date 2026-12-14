@@ -843,8 +843,6 @@ private val OSS_NOTICE = """
 """.trimIndent()
 
 
-/** 显示方式：全屏/状态栏 + 屏幕刷新率（重启生效）。 */
-@Composable
 /** 记忆：全局记忆（跨会话）+ 对话记忆（当前/最近会话）。 */
 @Composable
 private fun MemorySection() {
@@ -878,6 +876,8 @@ private fun MemorySection() {
     }
 }
 
+/** 显示方式：全屏/状态栏 + 屏幕刷新率（重启生效）。 */
+@Composable
 private fun DisplaySection(vm: SettingsViewModel) {
     val svm = vm
     val c = Dsh.colors
