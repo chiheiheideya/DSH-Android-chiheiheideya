@@ -158,7 +158,6 @@ class SessionStore @Inject constructor(
 
     init {
         ContinueScheduler.handler = { id -> continueTask(id) }
-        ContextUsage.handler = { id -> flowOf(id).value.contextTokens }
         // Rows still marked running belong to a previous app process (both processes died): the
         // turn is gone, so show it as interrupted with 继续 rather than silently idle.
         scope.launch {
