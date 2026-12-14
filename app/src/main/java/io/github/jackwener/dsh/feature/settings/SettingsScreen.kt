@@ -900,7 +900,7 @@ private fun DisplaySection(vm: SettingsViewModel) {
             color = if (it.startsWith("超过") || it.startsWith("系统不允许")) c.error else c.labelSecondary)
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.End) {
-        if (notice != null && notice.startsWith("已切换到")) Text("可能需要重启应用才能生效", style = DshType.xxs12, color = c.labelTertiary)
+        if (notice?.startsWith("已切换到") == true) Text("可能需要重启应用才能生效", style = DshType.xxs12, color = c.labelTertiary)
     }
 }
 

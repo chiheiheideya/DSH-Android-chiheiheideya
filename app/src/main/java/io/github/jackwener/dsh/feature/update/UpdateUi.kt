@@ -181,7 +181,7 @@ fun UpdateSettingsRows(updater: AppUpdater, autoCheck: Boolean, onAutoCheck: (Bo
         else -> {
             val l = last
             if (l == null) stringResource(R.string.upd_never)
-            else stringResource(R.string.upd_last, Fmt.stamp(context, l.at), when (val r = l.result) {
+            else stringResource(R.string.upd_last, Fmt.relative(l.at), when (val r = l.result) {
                 CheckResult.UpToDate -> stringResource(R.string.upd_res_uptodate)
                 is CheckResult.Found -> stringResource(R.string.upd_res_found, r.versionName)
                 is CheckResult.Unsupported -> stringResource(R.string.upd_res_unsupported, r.versionName, r.minSdk)
