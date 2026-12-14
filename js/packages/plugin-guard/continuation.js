@@ -73,7 +73,8 @@ export function assessStop(events, { limit = CONTINUE_LIMIT, earlier = null } = 
   const stop = reason => ({ continue: false, reason, todos: counts, nudges })
   // A tool concluded the turn (or no answer at all): nothing to judge.
   if (lastAssistant === undefined || endedByTool) return stop('done')
-  if (open === 0 && !claims) return stop('done')
+  // 只有模型明确表示"还会继续做"才自动继续；todo 未完成但已正常收尾 → 不再自动打断（避免与「稍后继续」冲突/频繁打断）
+  if (!claims) return stop('done')
   if (ASKS_USER.test(text)) return stop('needs_user')
   // Open todos or a claim that it goes on, and the previous nudge brought no tool call: the model insists.
   if (nudges > 0 && callsSinceNudge === 0) return stop('pending_work')
