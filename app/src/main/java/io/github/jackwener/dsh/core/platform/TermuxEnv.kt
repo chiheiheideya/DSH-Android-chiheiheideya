@@ -17,7 +17,11 @@ import java.net.URL
  */
 object TermuxEnv {
     private const val ROOTFS_URL = "https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/aarch64/alpine-minirootfs-3.20.3-aarch64.tar.gz"
-    private const val PROOT_DEB_URL = "https://packages.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.104_aarch64.deb"
+    private val PROOT_DEB_URLS = listOf(
+    "https://packages.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.104_aarch64.deb",
+    "https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/pool/main/p/proot/proot_5.1.107.104_aarch64.deb",
+    "https://mirrors.bfsu.edu.cn/termux/apt/termux-main/pool/main/p/proot/proot_5.1.107.104_aarch64.deb"
+)
     private const val TALLOC_DEB_URL = "https://packages.termux.dev/apt/termux-main/pool/main/libt/libtalloc/libtalloc_2.5.0_aarch64.deb"
 
     sealed interface State {
@@ -67,13 +71,13 @@ object TermuxEnv {
                 // proot：作为可选组件下载并拆包（失败不影响 rootfs 就绪）
                 runCatching {
                     val deb = File(base, "proot.deb")
-                    download(PROOT_DEB_URL, deb) { done, total -> _state.value = State.Downloading("proot", done, total) }
+                    downloadAny(PROOT_DEB_URLS, deb) { done, total -> _state.value = State.Downloading("proot", done, total) }
                     val prootDir = File(base, "proot").apply { mkdirs() }
                     extractDeb(deb, prootDir)
                     // libtalloc：proot 的依赖
                     val talloc = File(base, "libtalloc.deb")
                     runCatching {
-                        download(TALLOC_DEB_URL, talloc) { done, total -> _state.value = State.Downloading("依赖库", done, total) }
+                        downloadAny(TALLOC_DEB_URLS, talloc) { done, total -> _state.value = State.Downloading("依赖库", done, total) }
                         extractDeb(talloc, prootDir)
                     }
                 }

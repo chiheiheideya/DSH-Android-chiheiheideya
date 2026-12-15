@@ -94,7 +94,8 @@ private fun AgentScreenDialog(vm: HomeViewModel, displayId: Int, onClose: () -> 
             vm.takeOverAgentScreen { ok -> busy = false; if (ok) { taken = true; onClose() } }
         }, enabled = !busy && !taken)
     }) {
-        Box(Modifier.fillMaxWidth().heightIn(max = 780.dp), contentAlignment = Alignment.Center) {
+        val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+        Box(Modifier.fillMaxWidth().heightIn(max = screenH * 0.8f), contentAlignment = Alignment.Center) {
             if (frame != null) Image(frame, null, Modifier.fillMaxWidth().clip(Radius.sm), contentScale = ContentScale.Fit)
             else Box(Modifier.height(200.dp), contentAlignment = Alignment.Center) { Spinner() }
         }
@@ -102,4 +103,4 @@ private fun AgentScreenDialog(vm: HomeViewModel, displayId: Int, onClose: () -> 
 }
 
 private const val PREVIEW_WIDTH = 360
-private const val FULL_WIDTH = 1440
+private const val FULL_WIDTH = 2160
