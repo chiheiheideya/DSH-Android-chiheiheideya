@@ -22,7 +22,11 @@ object TermuxEnv {
     "https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/pool/main/p/proot/proot_5.1.107.104_aarch64.deb",
     "https://mirrors.bfsu.edu.cn/termux/apt/termux-main/pool/main/p/proot/proot_5.1.107.104_aarch64.deb"
 )
-    private const val TALLOC_DEB_URL = "https://packages.termux.dev/apt/termux-main/pool/main/libt/libtalloc/libtalloc_2.5.0_aarch64.deb"
+    private val TALLOC_DEB_URLS = listOf(
+    "https://packages.termux.dev/apt/termux-main/pool/main/l/libtalloc/libtalloc_2.5.0_aarch64.deb",
+    "https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/pool/main/l/libtalloc/libtalloc_2.5.0_aarch64.deb",
+    "https://mirrors.bfsu.edu.cn/termux/apt/termux-main/pool/main/l/libtalloc/libtalloc_2.5.0_aarch64.deb"
+)
 
     sealed interface State {
         data object Idle : State
