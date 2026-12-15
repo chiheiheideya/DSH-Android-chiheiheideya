@@ -231,6 +231,15 @@ object TermuxEnv {
         }
     }
 
+    /** 多源尝试：一个源失败就换下一个。 */
+    private suspend fun downloadAny(urls: List<String>, target: File, onProgress: (Long, Long) -> Unit = { _, _ -> }) {
+        var last: Throwable? = null
+        for (u in urls) {
+            try { download(u, target, onProgress); return } catch (t: Throwable) { last = t }
+        }
+        throw last ?: IllegalStateException("download failed")
+    }
+
     private suspend fun download(url: String, target: File, onProgress: (Long, Long) -> Unit) = withContext(Dispatchers.IO) {
         var lastErr: String = "unknown"
         for (attempt in 1..3) {
