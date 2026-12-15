@@ -163,7 +163,7 @@ fun ToolRow(t: Block.Tool, sessionId: String, onInspect: (String) -> Unit) {
         DButton(stringResource(R.string.close_action), { showFull = false }, variant = BtnVariant.Outline)
     }) {
         SelectionContainer {
-            Column(androidx.compose.foundation.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ToolBody(t, info.body)
                 shots.forEach { Screenshot(it) }
             }
