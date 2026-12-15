@@ -111,7 +111,7 @@ enum class SettingsSection(val label: Int, val icon: Int) {
     Model(R.string.set_model, R.drawable.dsw_data_outline), Agent(R.string.set_agent, R.drawable.dsw_apps_add_outline),
     Extensions(R.string.set_extensions, R.drawable.dsw_cordis_plugin_outline),
     /** 记忆：全局记忆 + 对话记忆。 */
-    Memory(R.string.set_memory, R.drawable.dsw_data_outline),
+    Memory(R.string.set_memory, R.drawable.dsw_context_injection_outline),
     /** 显示方式：全屏/状态栏 + 屏幕刷新率。 */
     Display(R.string.set_display, R.drawable.dsw_fullscreen_outline),
     Usage(R.string.set_usage, R.drawable.dsw_gauge_outline), Phone(R.string.set_phone, R.drawable.dsw_shield_outline),
