@@ -100,6 +100,7 @@ fun ReasoningRow(b: Block.Reasoning, live: Boolean, detail: Boolean = false) {
     // 用户手动展开过就保持展开（思考完成/下一步刷新时不自动折叠）
     var open by rememberSaveable(b.key + ":open") { mutableStateOf(false) } // 默认折叠；手动展开后不自动折叠
     var fullText by remember { mutableStateOf<String?>(null) }
+    var showFull by remember { mutableStateOf(false) }
     val preview = remember(b.text) { b.text.lineSequence().map { it.trim().trimStart('#', '*', '-', ' ') }.firstOrNull { it.isNotBlank() } ?: "" }
     Column {
         DisclosureRow(R.drawable.dsw_think_outline, stringResource(R.string.think), preview, open, { open = !open }, live = live,
@@ -107,6 +108,16 @@ fun ReasoningRow(b: Block.Reasoning, live: Boolean, detail: Boolean = false) {
         ExpandBody(open) {
             Box(Modifier.padding(start = 22.dp, top = 4.dp, bottom = 4.dp)) {
                 DshMarkdown(b.text, compact = true) // 保持原有字体与排版
+            }
+        }
+    }
+    if (showFull) DDialog({ showFull = false }, stringResource(info.title), buttons = {
+        DButton(stringResource(R.string.close_action), { showFull = false }, variant = BtnVariant.Outline)
+    }) {
+        SelectionContainer {
+            Column(androidx.compose.foundation.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ToolBody(t, info.body)
+                shots.forEach { Screenshot(it) }
             }
         }
     }
@@ -152,7 +163,7 @@ fun ToolRow(t: Block.Tool, sessionId: String, onInspect: (String) -> Unit) {
             Column(Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ToolBody(t, info.body)
                 shots.forEach { Screenshot(it) }
-                InspectPill { open = true }
+                InspectPill { showFull = true }
             }
         }
         // Screenshots are the point of capture tools: keep them visible without expanding.
