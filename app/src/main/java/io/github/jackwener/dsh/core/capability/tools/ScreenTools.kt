@@ -475,10 +475,17 @@ class ScreenTools @Inject constructor(
 
             private suspend fun tapAt(x: Float, y: Float, long: Boolean, d: Int): Boolean {
                 val a11y = DshAccessibilityService.instance
-                return if (a11y != null) a11y.tap(x, y, if (long) 700 else 60, d)
-                else if (shizuku.available) shizuku.exec(if (long) "input -d $d swipe ${x.toInt()} ${y.toInt()} ${x.toInt()} ${y.toInt()} 700"
-                    else "input -d $d tap ${x.toInt()} ${y.toInt()}").code == 0
-                else throw PermissionMissingException("Accessibility service (DSH screen control)")
+                // 无障碍手势注入只作用于默认显示（主屏）：agent 屏必须走 Shizuku 的 input -d，
+                // 否则点击会落到主屏/小窗（曾把主屏的快手/游戏误触打开）。
+                val mainDisplay = d == android.view.Display.DEFAULT_DISPLAY
+                if (a11y != null && mainDisplay) return a11y.tap(x, y, if (long) 700 else 60, d)
+                if (shizuku.available) {
+                    val ok = shizuku.exec(if (long) "input -d $d swipe ${x.toInt()} ${y.toInt()} ${x.toInt()} ${y.toInt()} 700"
+                        else "input -d $d tap ${x.toInt()} ${y.toInt()}").code == 0
+                    return ok
+                }
+                if (a11y != null) return a11y.tap(x, y, if (long) 700 else 60, d)
+                throw PermissionMissingException("Accessibility service (DSH screen control)")
             }
         },
         object : ScreenTool("screen_type", Risk.write, true,
@@ -559,7 +566,13 @@ class ScreenTools @Inject constructor(
                 val d = t.displayId
                 fun i(k: String) = args.int(k) ?: throw InvalidArgsException("missing $k")
                 val before = read(call, d).frame
-                svc().swipe(i("x1").toFloat(), i("y1").toFloat(), i("x2").toFloat(), i("y2").toFloat(), (args.int("durationMs") ?: 300).toLong().coerceIn(50, 5000), d)
+                val dur = (args.int("durationMs") ?: 300).toLong().coerceIn(50, 5000)
+                // agent 屏的无障碍手势会落到主屏 → 用 Shizuku 的 input -d 指定显示
+                if (d != android.view.Display.DEFAULT_DISPLAY && shizuku.available) {
+                    shizuku.exec("input -d $d swipe ${i("x1")} ${i("y1")} ${i("x2")} ${i("y2")} $dur")
+                } else {
+                    svc().swipe(i("x1").toFloat(), i("y1").toFloat(), i("x2").toFloat(), i("y2").toFloat(), dur, d)
+                }
                 return after(call, t, before, "Swiped")
             }
         },
