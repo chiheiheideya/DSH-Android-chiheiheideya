@@ -229,5 +229,4 @@
     auto: true
     thresholdRatio: 0.95
     retainRatio: 0.1
-    # 不预留 headroom（用户要求：不预存，到 95% 直接压缩）
-    headroomTokens: 0
+    headroomTokens: 1024

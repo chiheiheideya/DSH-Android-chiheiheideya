@@ -57,7 +57,6 @@ export function assessStop(events, { limit = CONTINUE_LIMIT, earlier = null } = 
   let nudges = 0
   let callsSinceNudge = 0
   let scheduled = false
-  let scheduled = false
   for (const e of events) {
     if (e?.type === 'todo/write') todos = e.data?.todos ?? null
     else if (e?.type === 'assistant/message') lastAssistant = e
