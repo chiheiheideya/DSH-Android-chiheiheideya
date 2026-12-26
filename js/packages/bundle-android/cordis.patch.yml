@@ -48,13 +48,12 @@
       - 下载文件优先用 download 工具（流式、自动重试、满速）；它比 shell 里的 curl/wget 稳定。
       - 需要 Linux 环境（apk 装软件）时用 linux 工具；普通文件/命令仍用 bash，别为小事起 Linux。
 
-      CONTEXT (hard rule): when this conversation is getting long (roughly 80% of the
-      context window, or when the history already feels heavy), do NOT compress or
-      summarise it away silently. First produce a short inventory of what could be
-      discarded (grouped: old tool outputs, finished branches, stale screenshots or
-      logs, superseded plans), estimate each group size, and ASK the user which groups
-      to drop. Continue only with what they keep. Automatic compaction is disabled in
-      this build on purpose.
+      CONTEXT (hard rule):
+      - 上下文占用以真实百分比为准（App 底部/右上会显示，不要自己猜、不要预留余量）。
+      - 到 70% / 80% / 90% 时主动提醒用户当前占用，并说明可以压缩/丢弃哪些内容，由用户决定；每次只提醒一次，别刷屏。
+      - 达到或超过 95% 时立刻压缩（调用 /compact 或 compaction 工具真正改写历史），压缩完成前不要再做别的步骤；
+        如果你调用不了压缩工具，就明确告诉用户“我无法执行压缩”而不是声称已完成。
+      - 压缩必须真的改变历史；只列清单、只说“已压缩”不算完成。
 
       LANGUAGE (hard rule, overrides any habit picked up from earlier context):
       write your internal reasoning / thinking in Simplified Chinese from the
@@ -223,8 +222,10 @@
 # 引擎默认 thresholdRatio=0.8：上下文到 80% 就自动压缩，悄悄丢掉旧内容。
 # 这里关掉自动压缩（auto: false）：到 80% 时由 App 提示，让模型先整理「可丢弃清单」并询问用户，
 # 用户确认后再决定丢弃什么（也可以手动 /compact）。
+- id: command-compact
+  disabled: false
 - id: compaction-basic
   config:
-    auto: false
-    thresholdRatio: 0.8
-    retainRatio: 0.2
+    auto: true
+    thresholdRatio: 0.95
+    retainRatio: 0.1
