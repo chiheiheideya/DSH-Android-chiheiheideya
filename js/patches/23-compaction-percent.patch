@@ -1,0 +1,14 @@
+DSH-Android patch 23: compaction 按“可用消息预算”的百分比触发（不额外预留）。
+headroomTokens 已是 0；阈值改为 (contextWindow - 输出预留) * thresholdRatio，
+这样 95% 比值能真正到达，而不是被 min(..., 窗口-输出预留-预留) 提前截断。
+
+--- a/node_modules/@deepseek-ai/dsh-compaction-basic/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-compaction-basic/lib/index.js
+@@ -129,7 +129,7 @@
+ 	if (messageBudgetTokens <= 0) throw new TargetPressureConfigError(targetKey, `compaction-basic: ${targetKey} reserves ${reservedCompletionTokens} completion tokens of its ${contextWindow}-token context window, leaving no message budget; configure the adapter model's contextWindow above the effective request maxTokens`);
+ 	const pressureBudgetTokens = messageBudgetTokens - policy.headroomTokens;
+ 	if (pressureBudgetTokens <= 0) throw new TargetPressureConfigError(targetKey, `compaction-basic: ${targetKey} reserves ${reservedCompletionTokens} completion tokens and ${policy.headroomTokens} headroom tokens of its ${contextWindow}-token context window, leaving no pressure budget; reduce the effective request maxTokens or compaction headroomTokens, or configure a larger adapter model contextWindow`);
+-const thresholdTokens = Math.floor(Math.min(contextWindow * policy.thresholdRatio, pressureBudgetTokens));
++const thresholdTokens = Math.floor((contextWindow - reservedCompletionTokens) * policy.thresholdRatio); // DSH-Android patch 23: 按可用消息预算的百分比（不额外预留）
+ 	const retainTokens = policy.retainTokens === void 0 ? Math.floor(messageBudgetTokens * policy.retainRatio) : policy.retainTokens;
+ 	if (retainTokens >= thresholdTokens) throw new TargetPressureConfigError(targetKey, `BasicCompactionConfig: ${policy.target.provider}/${policy.target.model} retainTokens (${retainTokens}) must be less than threshold tokens ${thresholdTokens}`);
