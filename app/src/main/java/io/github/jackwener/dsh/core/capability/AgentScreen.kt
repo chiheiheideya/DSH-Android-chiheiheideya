@@ -398,13 +398,19 @@ class AgentScreen @Inject constructor(
     suspend fun frame(displayId: Int, maxWidth: Int = 0): ByteArray? =
         runCatching { withContext(Dispatchers.IO) { shizuku.service().captureDisplay(displayId, maxWidth) } }.getOrNull()
 
-    /** An app window is there but two frames 300 ms apart are all black: a protected (FLAG_SECURE) page. */
+    /** A protected (FLAG_SECURE) page: the frame is black AND the system actually reports a FLAG_SECURE window.
+     *  (Black alone is not proof — a page still loading, a dark UI or a blank frame would be misjudged.) */
     suspend fun showsProtected(displayId: Int): Boolean {
         if (runCatching { DshAccessibilityService.instance?.snapshot(displayId)?.packageName }.getOrNull() == null) return false
         suspend fun blank() = runCatching { withContext(Dispatchers.IO) { shizuku.service().frameBlank(displayId) } }.getOrDefault(-1) == 1
         if (!blank()) return false
         delay(300)
-        return blank()
+        if (!blank()) return false
+        // 只有系统真的报告了 FLAG_SECURE 窗口才判“受保护”，避免把加载中/黑页误判
+        val flag = runCatching {
+            shizuku.exec("dumpsys window windows 2>/dev/null | grep -i -c 'FLAG_SECURE'").output.substringBefore('\n').trim().toIntOrNull() ?: 0
+        }.getOrDefault(0)
+        return flag > 0
     }
 
     internal companion object {
