@@ -485,8 +485,8 @@ fun SendButton(running: Boolean, empty: Boolean, onSend: () -> Unit, onStop: () 
 fun ContextRing(tokens: Long, window: Long, source: io.github.jackwener.dsh.core.provider.LimitSource? = null, reserve: Long = 0L) {
     val c = Dsh.colors
     var open by remember { mutableStateOf(false) }
-    // tokens = 上次请求的输入；reserve = 本次请求预留的输出 tokens（两者相加才是真实占用）
-    val frac = ((tokens + reserve).toFloat() / window).coerceIn(0f, 1f)
+    // 不预留：只算已用（reserve 参数保留但不再计入百分比）
+    val frac = (tokens.toFloat() / window).coerceIn(0f, 1f)
     val pct = (frac * 100).toInt().coerceAtLeast(if (tokens > 0) 1 else 0)
     Box {
         Row(Modifier.height(28.dp).clip(Radius.sm).pressable({ open = true }, Radius.sm).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -505,7 +505,7 @@ fun ContextRing(tokens: Long, window: Long, source: io.github.jackwener.dsh.core
                     Text(stringResource(R.string.context_used), style = DshType.xs13, color = c.labelSecondary)
                     Text(" $pct%", style = DshType.xs13.copy(fontWeight = FontWeight(600)), color = c.labelPrimary)
                     Spacer(Modifier.weight(1f))
-                    Text("~${Fmt.tokens(tokens)} + 预留 ${Fmt.tokens(reserve)} / ${Fmt.tokens(window)}", style = DshType.xxs12, color = c.labelTertiary)
+                    Text("~${Fmt.tokens(tokens)} / ${Fmt.tokens(window)}", style = DshType.xxs12, color = c.labelTertiary)
                 }
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(c.borderL2)) {
                     Box(Modifier.fillMaxWidth(frac).height(4.dp).clip(CircleShape).background(c.kindMessages))
